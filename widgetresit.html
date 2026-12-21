@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="pt" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Resistência e Guia Eletrônico</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            lab: {
+              bg: '#F4F6FA',
+              border: '#E2E8F0',
+              primary: '#1D4ED8',
+              amber: '#F59E0B',
+              safe: '#059669',
+              danger: '#DC2626',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Custom scrollbar & subtle transitions */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    input[type="range"] {
+      accent-color: #1D4ED8;
+    }
+    .dark input[type="range"] {
+      accent-color: #60A5FA;
+    }
+    .card-shadow {
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .dark .card-shadow {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-[#F4F6FA] dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Barra de Topo -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-[#E2E8F0] dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#1D4ED8] text-white flex items-center justify-center shadow-sm">
+          <!-- Ícone SVG Resistor / Raio -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12h3l2-5 3 10 3-10 3 10 2-5h4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+            Calculadora de Resistência e Guia Eletrônico
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Laboratório em tempo real • Série E12 • Código de Cores • Dicas Práticas
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Botão Modo Claro/Escuro -->
+        <button id="themeToggle" type="button" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition cursor-pointer" aria-label="Alternar tema">
+          <span id="themeIcon">🌙</span>
+          <span id="themeText" class="hidden sm:inline">Modo Escuro</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Separadores Principais -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-2 border-t border-slate-100 dark:border-slate-800/80 pt-2 pb-2 overflow-x-auto">
+      <button id="tabCalcBtn" type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap bg-[#1D4ED8] text-white shadow-sm cursor-pointer">
+        <span>⚡</span> Calculadora em Tempo Real
+      </button>
+      <button id="tabTableBtn" type="button" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer">
+        <span>📋</span> Tabela Completa de Componentes & Correntes
+      </button>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+    <!-- SEPARADOR 1: CALCULADORA EM TEMPO REAL -->
+    <section id="viewCalculator" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- PAINEL DE ENTRADA (Esquerda / Topo no Mobile) -->
+      <div class="lg:col-span-5 space-y-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 p-5 card-shadow space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400">
+              1. Escolha do Componente
+            </h2>
+            <span id="compCountBadge" class="text-[11px] font-mono bg-blue-50 dark:bg-blue-950/60 text-[#1D4ED8] dark:text-blue-300 px-2.5 py-0.5 rounded-full font-semibold"></span>
+          </div>
+
+          <!-- Pesquisa Rápida e Filtro de Categoria -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="quickSearch" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Pesquisa rápida</label>
+              <input id="quickSearch" type="text" placeholder="Ex: LED, Relé, BC547..." class="w-full rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]" />
+            </div>
+            <div>
+              <label for="categoryFilter" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Categoria</label>
+              <select id="categoryFilter" class="w-full rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]">
+                <option value="Todas">Todas as categorias</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Selector Agrupado de Componentes -->
+          <div>
+            <label for="componentSelect" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Componente / Acessório Eletrônico</label>
+            <select id="componentSelect" class="w-full rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]">
+            </select>
+          </div>
+
+          <!-- Resumo dos Dados Nominais -->
+          <div id="nominalSummaryBox" class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-4">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Tensão (V<sub>comp</sub>)</div>
+                <div id="nomVText" class="font-mono font-bold text-sm text-[#F59E0B]">2.00 V</div>
+              </div>
+              <div class="h-7 w-px bg-slate-200 dark:bg-slate-700"></div>
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Corrente (I<sub>nom</sub>)</div>
+                <div id="nomIText" class="font-mono font-bold text-sm text-[#059669]">20.0 mA</div>
+              </div>
+              <div class="h-7 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block"></div>
+              <div class="hidden sm:block">
+                <div class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">Faixa típica</div>
+                <div id="nomRangeText" class="font-mono font-medium text-xs text-slate-600 dark:text-slate-300">10–20 mA</div>
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 cursor-pointer select-none">
+              <input id="manualEditToggle" type="checkbox" class="rounded text-[#1D4ED8] focus:ring-[#1D4ED8]" />
+              Editar manualmente
+            </label>
+          </div>
+
+          <!-- Painel de Edição Manual / Personalizado -->
+          <div id="customFieldsBox" class="hidden rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/30 p-3.5 space-y-3">
+            <div id="customNameWrapper" class="hidden">
+              <label for="customNameInput" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nome do Componente Personalizado</label>
+              <input id="customNameInput" type="text" value="Meu Componente" class="w-full rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label for="customVInput" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Tensão (V)</label>
+                <input id="customVInput" type="number" step="0.1" min="0" max="60" value="2.0" class="w-full font-mono rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="customIInput" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Corrente</label>
+                <input id="customIInput" type="number" step="0.1" min="0.01" max="20000" value="20" class="w-full font-mono rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="customUnitSelect" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Unidade</label>
+                <select id="customUnitSelect" class="w-full font-mono rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm">
+                  <option value="mA">mA</option>
+                  <option value="A">A</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quantidade em Série -->
+          <div id="qtySeriesBox" class="flex items-center justify-between gap-3 pt-1">
+            <div>
+              <label for="qtySeriesInput" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Quantidade em série</label>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Útil sobretudo para ligar vários LEDs em série</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="qtyMinusBtn" type="button" class="w-8 h-8 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">−</button>
+              <input id="qtySeriesInput" type="number" min="1" max="10" value="1" class="w-12 text-center font-mono font-bold rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 py-1.5 text-sm" />
+              <button id="qtyPlusBtn" type="button" class="w-8 h-8 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Tensão da Fonte -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 p-5 card-shadow space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-[#F59E0B]">
+              2. Tensão da Fonte (V<sub>cc</sub>)
+            </h2>
+            <span class="font-mono text-lg font-extrabold text-[#F59E0B]" id="vccDisplayBadge">5.0 V</span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <input id="vccSlider" type="range" min="0.5" max="60" step="0.1" value="5" class="flex-1 cursor-pointer" />
+            <div class="relative w-24">
+              <input id="vccInput" type="number" min="0.5" max="60" step="0.1" value="5" class="w-full font-mono font-bold rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-3 pr-6 py-2 text-sm text-right focus:outline-none focus:ring-2 focus:ring-[#F59E0B]" />
+              <span class="absolute right-2.5 top-2 text-xs font-mono text-slate-400">V</span>
+            </div>
+          </div>
+
+          <!-- Atalhos Rápidos -->
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <button type="button" data-vcc="3.3" class="vcc-preset py-1.5 px-2 rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs font-bold hover:border-[#F59E0B] hover:text-[#F59E0B] transition cursor-pointer">3.3V</button>
+            <button type="button" data-vcc="5" class="vcc-preset py-1.5 px-2 rounded-xl border border-[#1D4ED8] bg-blue-50 dark:bg-blue-950/60 text-[#1D4ED8] dark:text-blue-300 font-mono text-xs font-bold transition cursor-pointer">5V</button>
+            <button type="button" data-vcc="9" class="vcc-preset py-1.5 px-2 rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs font-bold hover:border-[#F59E0B] hover:text-[#F59E0B] transition cursor-pointer">9V</button>
+            <button type="button" data-vcc="12" class="vcc-preset py-1.5 px-2 rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs font-bold hover:border-[#F59E0B] hover:text-[#F59E0B] transition cursor-pointer">12V</button>
+            <button type="button" data-vcc="24" class="vcc-preset py-1.5 px-2 rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs font-bold hover:border-[#F59E0B] hover:text-[#F59E0B] transition cursor-pointer">24V</button>
+            <button type="button" data-vcc="48" class="vcc-preset py-1.5 px-2 rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs font-bold hover:border-[#F59E0B] hover:text-[#F59E0B] transition cursor-pointer">48V</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAINEL DE RESULTADOS EM TEMPO REAL (Direita) -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Alertas Inteligentes de Segurança -->
+        <div id="alertsContainer" class="space-y-2.5"></div>
+
+        <!-- Cartões de Destaque -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- Resistência Exata -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 p-4 card-shadow">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Resistência Exata</div>
+            <div id="resExactVal" class="font-mono text-2xl sm:text-3xl font-extrabold text-[#1D4ED8] dark:text-blue-400 mt-1">150 Ω</div>
+            <div id="resExactSub" class="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">ΔV = 3.00 V</div>
+          </div>
+
+          <!-- Resistor Comercial E12 -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-[#059669]/40 dark:border-emerald-700/60 p-4 card-shadow">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[#059669] dark:text-emerald-400">E12 Comercial Seguro</div>
+            <div id="resE12SafeVal" class="font-mono text-2xl sm:text-3xl font-extrabold text-[#059669] dark:text-emerald-400 mt-1">150 Ω</div>
+            <div id="resE12SafeSub" class="text-xs text-slate-600 dark:text-slate-300 mt-1 font-mono">I<sub>real</sub> ≈ 20.0 mA</div>
+          </div>
+
+          <!-- Potência Dissipada -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 p-4 card-shadow">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[#F59E0B]">Potência no Resistor</div>
+            <div id="powerVal" class="font-mono text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">60 mW</div>
+            <div id="powerRecSub" class="text-xs font-semibold text-[#059669] dark:text-emerald-400 mt-1">Usar: 1/4W (0.25W)</div>
+          </div>
+        </div>
+
+        <!-- E12 Mais Próximo vs Seguro + Copiar -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 px-4 py-3 card-shadow flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-slate-600 dark:text-slate-300">
+            <span class="font-semibold">Alternativa E12 mais próxima:</span>
+            <span id="e12NearestText" class="font-mono font-bold text-slate-900 dark:text-white ml-1">150 Ω</span>
+            <span id="e12NearestDiff" class="font-mono text-slate-500 dark:text-slate-400 ml-1">(ΔI: 0.0%)</span>
+          </div>
+          <button id="copySummaryBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1D4ED8] hover:bg-blue-700 text-white text-xs font-bold transition shadow-sm cursor-pointer">
+            <span id="copyBtnIcon">📋</span>
+            <span id="copyBtnText">Copiar Resumo do Cálculo</span>
+          </button>
+        </div>
+
+        <!-- SVG Dinâmico: Código de Cores 4 Faixas + Esquema Elétrico -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Código de Cores 4 Faixas -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 p-4 card-shadow flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Código de Cores (4 Faixas ±5%)
+              </h3>
+              <span id="colorBandResistorLabel" class="font-mono text-xs font-bold text-[#1D4ED8] dark:text-blue-400">150 Ω</span>
+            </div>
+            <div class="flex items-center justify-center py-2">
+              <svg id="resistorColorSvg" viewBox="0 0 320 100" class="w-full max-w-[300px] h-auto" aria-label="Resistor com código de cores 4 faixas">
+                <!-- Pinos metálicos -->
+                <line x1="10" y1="50" x2="72" y2="50" stroke="#94A3B8" stroke-width="6" stroke-linecap="round"/>
+                <line x1="248" y1="50" x2="310" y2="50" stroke="#94A3B8" stroke-width="6" stroke-linecap="round"/>
+                <!-- Corpo do resistor (bege cerâmico) -->
+                <rect x="68" y="22" width="184" height="56" rx="22" ry="22" fill="#E6C99E" stroke="#B59363" stroke-width="2.5"/>
+                <!-- Sombra/Brilho sutil -->
+                <rect x="80" y="26" width="160" height="8" rx="4" fill="#F5E5C9" opacity="0.7"/>
+                <!-- 4 Faixas -->
+                <rect id="band1" x="98" y="23" width="18" height="54" fill="#78350F"/>
+                <rect id="band2" x="132" y="23" width="18" height="54" fill="#16A34A"/>
+                <rect id="band3" x="166" y="23" width="18" height="54" fill="#78350F"/>
+                <rect id="band4" x="210" y="23" width="16" height="54" fill="#D4AF37"/>
+              </svg>
+            </div>
+            <div id="colorBandsLegend" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 mt-2 text-center"></div>
+          </div>
+
+          <!-- Esquema Elétrico SVG Simplificado -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 p-4 card-shadow flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Esquema Elétrico Dinâmico
+              </h3>
+              <span id="schematicCurrentBadge" class="font-mono text-xs font-bold text-[#059669] dark:text-emerald-400">I = 20.0 mA</span>
+            </div>
+            <div class="flex items-center justify-center flex-1">
+              <svg id="schematicSvg" viewBox="0 0 320 140" class="w-full max-w-[320px] h-auto"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Passo a Passo da Lei de Ohm -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 p-5 card-shadow space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-blue-400">
+            Passo a Passo da Lei de Ohm
+          </h3>
+          <div id="ohmStepsContainer" class="font-mono text-xs sm:text-sm space-y-2 text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700"></div>
+        </div>
+
+        <!-- Bloco Dinâmico de Dicas Práticas -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 p-5 card-shadow space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <span>💡</span> Guia Prático para: <span id="tipComponentTitle" class="text-[#1D4ED8] dark:text-blue-400">LED Vermelho 5mm</span>
+            </h3>
+            <span id="tipCategoryBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">LEDs & Optoeletrónica</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div class="rounded-xl p-3.5 bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 space-y-1.5">
+              <div class="text-xs font-bold text-[#1D4ED8] dark:text-blue-300 uppercase tracking-wide">🔌 Como usar</div>
+              <p id="tipHowToUse" class="text-xs leading-relaxed text-slate-700 dark:text-slate-300"></p>
+            </div>
+            <div class="rounded-xl p-3.5 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/50 space-y-1.5">
+              <div class="text-xs font-bold text-[#059669] dark:text-emerald-300 uppercase tracking-wide">🛠️ Onde usar</div>
+              <p id="tipWhereToUse" class="text-xs leading-relaxed text-slate-700 dark:text-slate-300"></p>
+            </div>
+            <div class="rounded-xl p-3.5 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/50 space-y-1.5">
+              <div class="text-xs font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wide">✅ Recomendação técnica</div>
+              <p id="tipRecommendation" class="text-xs leading-relaxed text-slate-700 dark:text-slate-300"></p>
+            </div>
+          </div>
+
+          <!-- Nota dinâmica baseada na potência atual -->
+          <div id="dynamicPowerNote" class="text-xs rounded-xl px-3.5 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEPARADOR 2: TABELA COMPLETA DE COMPONENTES -->
+    <section id="viewTable" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2E8F0] dark:border-slate-800 p-5 card-shadow space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Tabela Completa de Componentes & Correntes Nominais</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Pesquise, filtre por categoria ou ordene por tensão/corrente e clique em “Calcular” para abrir direto na calculadora.</p>
+          </div>
+          <div id="tableCountBadge" class="font-mono text-xs font-bold bg-blue-50 dark:bg-blue-950/60 text-[#1D4ED8] dark:text-blue-300 px-3 py-1 rounded-full"></div>
+        </div>
+
+        <!-- Filtros da Tabela -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="tableSearch" type="text" placeholder="Pesquisar componente..." class="rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]" />
+          <select id="tableCategoryFilter" class="rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]">
+            <option value="Todas">Todas as categorias</option>
+          </select>
+          <select id="tableSortSelect" class="rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]">
+            <option value="default">Ordenar: Padrão (por categoria)</option>
+            <option value="voltageAsc">Tensão: Menor → Maior</option>
+            <option value="voltageDesc">Tensão: Maior → Menor</option>
+            <option value="currentAsc">Corrente: Menor → Maior</option>
+            <option value="currentDesc">Corrente: Maior → Menor</option>
+          </select>
+        </div>
+
+        <!-- Tabela Responsiva -->
+        <div class="overflow-x-auto rounded-xl border border-[#E2E8F0] dark:border-slate-800">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-slate-50 dark:bg-slate-800/90 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <tr>
+                <th class="px-4 py-3 font-bold">Componente / Acessório</th>
+                <th class="px-4 py-3 font-bold">Categoria</th>
+                <th class="px-4 py-3 font-bold text-right">Tensão (V<sub>op</sub>)</th>
+                <th class="px-4 py-3 font-bold text-right">Corrente (I<sub>nom</sub>)</th>
+                <th class="px-4 py-3 font-bold">Faixa Típica</th>
+                <th class="px-4 py-3 font-bold text-right">Potência Aprox.</th>
+                <th class="px-4 py-3 font-bold text-center">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="componentsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 py-4 text-center text-xs text-slate-500 dark:text-slate-400 mt-6">
+    Calculadora de Resistência e Guia Eletrônico • Ferramenta educativa em tempo real • Valores de referência típicos para laboratório
+  </footer>
+
+  <script>
+    // =========================================================================
+    // BASE DE DADOS COMPLETA DE COMPONENTES ELETRÔNICOS
+    // =========================================================================
+    const COMPONENTS_DB = [
+      // 1. LEDs & Optoeletrónica
+      {
+        id: 'led-red-5mm', name: 'LED Vermelho 5mm', category: 'LEDs & Optoeletrónica',
+        voltage: 2.0, currentMa: 20, currentRange: '10–20 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue sempre em série com o resistor limitador. O terminal mais comprido é o ânodo (+) e o mais curto (lado achatado do corpo) é o cátodo (−), ligado ao GND.',
+        whereToUse: 'Indicadores de alimentação (power), sinais de alerta, testes lógicos em protoboard e matrizes de LEDs.',
+        recommendation: 'Com 10 mA já apresenta ótimo brilho e dura muito mais. Nunca ligue diretamente a 3.3V ou 5V sem resistor, pois queima em milissegundos.'
+      },
+      {
+        id: 'led-yellow-5mm', name: 'LED Amarelo / Laranja 5mm', category: 'LEDs & Optoeletrónica',
+        voltage: 2.1, currentMa: 20, currentRange: '10–20 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Conecte o resistor em série no ânodo (+) ou no cátodo (−). Confirme a polaridade observando a parte interna: o lado maior no encapsulamento é o cátodo (−).',
+        whereToUse: 'Semáforos didáticos, indicadores de espera (standby), painéis industriais e avisos de atenção.',
+        recommendation: 'Use um resistor E12 igual ou imediatamente superior ao calculado. Para uso contínuo prolongado, mantenha a corrente entre 10 mA e 15 mA.'
+      },
+      {
+        id: 'led-green-5mm', name: 'LED Verde Padrão 5mm', category: 'LEDs & Optoeletrónica',
+        voltage: 2.2, currentMa: 20, currentRange: '10–20 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Instale em série com o resistor limitador. O pino mais longo (+) vai ao positivo da fonte através do resistor; o pino curto (−) vai ao negativo.',
+        whereToUse: 'Indicação de sistema OK, bateria carregada, status de comunicação serial e semáforos.',
+        recommendation: 'LEDs verdes difusos costumam operar entre 2.0V e 2.2V, enquanto verdes alto-brilho podem chegar a 3.0V–3.2V. Confira com multímetro na escala de díodo.'
+      },
+      {
+        id: 'led-blue-5mm', name: 'LED Azul 5mm', category: 'LEDs & Optoeletrónica',
+        voltage: 3.2, currentMa: 20, currentRange: '10–20 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Coloque o resistor em série respeitando a polaridade (+ perna longa, − perna curta). Em fontes de 3.3V a queda restante é muito pequena (0.1V).',
+        whereToUse: 'Indicadores de Bluetooth/Wi-Fi, iluminação decorativa, painéis modernos e sinalização de alta visibilidade.',
+        recommendation: 'Se alimentar com 3.3V, prefira um resistor pequeno (10Ω–22Ω) ou suba a fonte para 5V para obter regulação de corrente mais estável.'
+      },
+      {
+        id: 'led-white-5mm', name: 'LED Branco Alto Brilho 5mm', category: 'LEDs & Optoeletrónica',
+        voltage: 3.3, currentMa: 20, currentRange: '15–30 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue sempre com resistor limitador em série. Se ligar vários LEDs em paralelo, use um resistor individual para cada LED e não apenas um para todos.',
+        whereToUse: 'Lanternas caseiras, luz de cortesia, retroiluminação artesanal e projetos de automação residencial.',
+        recommendation: 'Evite exceder 20 mA em LEDs 5mm comuns para não degradar o fósforo interno e perder brilho prematuramente.'
+      },
+      {
+        id: 'led-smd-5050', name: 'LED SMD 5050 (por canal)', category: 'LEDs & Optoeletrónica',
+        voltage: 3.2, currentMa: 20, currentRange: '15–60 mA total', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Cada chip SMD 5050 contém 3 díodos internos (3 pares de terminais). Calcule e use um resistor independente por canal para equilibrar o brilho.',
+        whereToUse: 'Fitas LED RGB/brancas, luminárias DIY, sinalização automotiva e placas de circuito impresso (PCBs).',
+        recommendation: 'O chanfro no canto da cápsula indica o lado do cátodo ou ânodo conforme o datasheet. Em 60 mA totais, garanta boa área de cobre para dissipação térmica.'
+      },
+      {
+        id: 'led-power-1w', name: 'LED de Potência 1W Branco', category: 'LEDs & Optoeletrónica',
+        voltage: 3.3, currentMa: 300, currentRange: '280–350 mA', kind: 'series', isInductive: false, isHighCurrent: true,
+        howToUse: 'Monte obrigatoriamente sobre dissipador de alumínio (estrela PCB + pasta térmica). Conecte respeitando as marcações + e − gravadas na base metálica.',
+        whereToUse: 'Holofotes portáteis, iluminação de bancada, lanternas táticas e luz auxiliar para câmaras.',
+        recommendation: 'Com resistor simples perde-se muita energia em calor. Para projetos reais, prefira um driver de corrente constante de 300 mA ou conversor Buck dedicado.'
+      },
+      {
+        id: 'led-ir-940nm', name: 'LED Infravermelho IR 940nm', category: 'LEDs & Optoeletrónica',
+        voltage: 1.3, currentMa: 20, currentRange: '15–50 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'A polaridade é igual à de um LED comum (perna longa = ânodo). Como a luz é invisível a olho nu, teste apontando a câmara de um telemóvel para o LED.',
+        whereToUse: 'Comandos remotos IR, sensores de obstáculo refletivos, barreiras de contagem e comunicação ótica.',
+        recommendation: 'A tensão direta é baixa (~1.3V), o que deixa mais queda de tensão no resistor. Em controlos remotos pulsados, é possível usar picos maiores (até 100 mA) em pulsos curtos.'
+      },
+      {
+        id: 'led-uv-395nm', name: 'LED Ultravioleta UV 395nm', category: 'LEDs & Optoeletrónica',
+        voltage: 3.4, currentMa: 20, currentRange: '15–20 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue em série com o resistor limitador. Não olhe diretamente para o emissor aceso mesmo que pareça pouco luminoso.',
+        whereToUse: 'Verificação de notas/documentos, cura de resina UV em pequena escala, efeitos fluorescentes e deteção de fugas.',
+        recommendation: 'Como Vf ronda 3.4V, prefira alimentar com 5V ou mais para manter o brilho constante frente a pequenas variações da bateria.'
+      },
+      {
+        id: 'led-rgb-red', name: 'LED RGB 5mm - Canal Vermelho', category: 'LEDs & Optoeletrónica',
+        voltage: 2.0, currentMa: 20, currentRange: '10–20 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Identifique se é cátodo comum (perna longa no GND) ou ânodo comum (perna longa no +Vcc). O canal vermelho precisa sempre de um resistor próprio.',
+        whereToUse: 'Mistura de cores via PWM em Arduino/ESP32, indicadores multicor e iluminação ambiente.',
+        recommendation: 'Nunca partilhe o mesmo resistor no pino comum do LED RGB: como o canal vermelho tem tensão menor (2.0V), ele roubaria corrente e apagaria o verde/azul.'
+      },
+      {
+        id: 'led-rgb-gb', name: 'LED RGB 5mm - Canal Verde/Azul', category: 'LEDs & Optoeletrónica',
+        voltage: 3.2, currentMa: 20, currentRange: '10–20 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Use um resistor individual para o pino verde e outro para o azul. Ajuste a intensidade de cada cor com sinais PWM (0–255).',
+        whereToUse: 'Indicadores de estado RGB, projetos decorativos e feedback visual em instrumentos didáticos.',
+        recommendation: 'Os canais azul e verde costumam ser mais brilhantes ao olho humano; pode usar resistores ligeiramente maiores para equilibrar o branco.'
+      },
+      {
+        id: 'display-7seg', name: 'Display 7 Segmentos (por segmento)', category: 'LEDs & Optoeletrónica',
+        voltage: 2.0, currentMa: 15, currentRange: '10–20 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue um resistor individual em cada um dos 7 segmentos (a–g) e no ponto decimal (dp). Confirme se o display é cátodo ou ânodo comum antes de ligar o pino central.',
+        whereToUse: 'Relógios digitais, contadores de pessoas, voltímetros, painéis de temperatura e temporizadores.',
+        recommendation: 'Não coloque apenas um resistor no pino comum, pois o brilho vai variar drasticamente ao mostrar o dígito “1” (2 segmentos) versus “8” (7 segmentos).'
+      },
+      {
+        id: 'opto-pc817', name: 'Optoacoplador PC817 (LED interno)', category: 'LEDs & Optoeletrónica',
+        voltage: 1.2, currentMa: 10, currentRange: '5–20 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue o resistor em série com o pino 1 (ânodo) e o pino 2 (cátodo) ao GND do lado de controlo. Os pinos 3 e 4 (fototransístor) ficam isolados galvanicamente.',
+        whereToUse: 'Isolamento entre microcontroladores (3.3V/5V) e circuitos de 12V/24V, fontes chaveadas e módulos de relé.',
+        recommendation: 'Entre 8 mA e 12 mA garante excelente saturação do fototransístor sem desgastar o LED interno infravermelho ao longo dos anos.'
+      },
+      {
+        id: 'laser-red-5mw', name: 'Diodo Laser Vermelho 5mW (puro)', category: 'LEDs & Optoeletrónica',
+        voltage: 2.3, currentMa: 25, currentRange: '20–35 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Se for o díodo laser nu (sem placa driver), ligue em série com o resistor e evite descargas eletrostáticas (ESD). Nunca aponte para os olhos.',
+        whereToUse: 'Barreiras óticas de longo alcance, alinhamento de peças, experiências de física e apontadores.',
+        recommendation: 'Módulos laser baratos de 5V já incluem resistor SMD interno. Para díodos puros sem driver, mantenha a corrente firme entre 20–30 mA.'
+      },
+
+      // 2. Transístores
+      {
+        id: 'bjt-bc547', name: 'Transístor NPN BC547 / BC548', category: 'Transístores',
+        voltage: 0.7, currentMa: 2, currentRange: '1–5 mA', kind: 'base', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue o emissor (E) ao GND, a carga entre +Vcc e o coletor (C), e o sinal de controlo à base (B) através deste resistor. Confira a pinagem CBE olhando a face plana.',
+        whereToUse: 'Acionamento de LEDs, buzzers, pequenos relés e amplificação de sinais de sensores com Arduino/ESP32.',
+        recommendation: 'Com 2 mA na base e ganho forçado de saturação (~10–20×), o BC547 chaveia confortavelmente cargas até 40–100 mA (limite máx Ic = 100 mA).'
+      },
+      {
+        id: 'bjt-2n2222', name: 'Transístor NPN 2N2222 / BC337', category: 'Transístores',
+        voltage: 0.7, currentMa: 5, currentRange: '2–15 mA', kind: 'base', isInductive: false, isHighCurrent: false,
+        howToUse: 'Configure como chave low-side: emissor ao GND, carga no coletor e resistor de base ligado ao pino lógico. Em cargas indutivas, adicione díodo flyback (1N4007).',
+        whereToUse: 'Acionamento de bobinas de relé, fitas de LED curtas, pequenos motores DC e buzzers potentes.',
+        recommendation: 'Excelente opção universal até 500–800 mA. Atenção: a pinagem do 2N2222 (EBC) é invertida em relação ao BC337 (CBE) em muitos fabricantes.'
+      },
+      {
+        id: 'bjt-bc557', name: 'Transístor PNP BC557 / 2N2907', category: 'Transístores',
+        voltage: 0.7, currentMa: 2, currentRange: '1–5 mA', kind: 'base', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue o emissor ao positivo (+Vcc), a carga entre coletor e GND, e ative levando a base para nível BAIXO (0V) através deste resistor.',
+        whereToUse: 'Chaveamento high-side de baixa potência, inversores lógicos simples e fontes de corrente elementares.',
+        recommendation: 'A tensão de controlo deve conseguir subir até próximo de +Vcc para desligar completamente o PNP. Não use um pino de 3.3V direto num PNP alimentado a 12V.'
+      },
+      {
+        id: 'bjt-tip31', name: 'Transístor NPN Potência TIP31 / TIP41', category: 'Transístores',
+        voltage: 0.9, currentMa: 30, currentRange: '20–100 mA', kind: 'base', isInductive: false, isHighCurrent: true,
+        howToUse: 'Use dissipador metálico no encapsulamento TO-220 se dissipar >1W. Pela ordem frontal: Base (1), Coletor (2, também na aba metálica), Emissor (3).',
+        whereToUse: 'Controlo de lâmpadas 12V, motores maiores, solenoides e estágios de saída de áudio.',
+        recommendation: 'Como o ganho em saturação é baixo (10–25), um pino de microcontrolador não fornece 30–100 mA de base com segurança; use um BC547 em par ou prefira MOSFET.'
+      },
+      {
+        id: 'bjt-tip120', name: 'Transístor Darlington TIP120 / TIP122', category: 'Transístores',
+        voltage: 1.4, currentMa: 3, currentRange: '1–5 mA', kind: 'base', isInductive: false, isHighCurrent: false,
+        howToUse: 'Por ser um par Darlington interno, Vbe é o dobro (~1.4V). Ligue o resistor entre o pino do microcontrolador e a base (pino 1).',
+        whereToUse: 'Acionamento de motores DC até 2–3A, fitas de LED 12V e solenoides a partir de pinos lógicos fracos.',
+        recommendation: 'O ganho altíssimo (hFE ≈ 1000) facilita o disparo com apenas 2–3 mA, porém a queda Vce(sat) é alta (~1.0V a 2.0V), gerando mais aquecimento que um MOSFET.'
+      },
+      {
+        id: 'mosfet-gate', name: 'MOSFET IRLZ44N / IRF540N (Resistor de Gate)', category: 'Transístores',
+        voltage: 0.0, currentMa: 15, currentRange: '100Ω–220Ω típico', kind: 'gate', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue o resistor de Gate em série entre o pino PWM e o Gate (G) para limitar o pico transitório de corrente ao carregar a capacitância interna. Adicione também um resistor pull-down de 10kΩ do Gate ao GND.',
+        whereToUse: 'Chaveamento eficiente de altas correntes (motores, aquecedores, fitas LED 12V/24V, fontes PWM).',
+        recommendation: 'O IRF540N precisa de ~10V no Gate para abrir totalmente; para usar direto com Arduino/ESP32 (3.3V–5V), prefira sempre MOSFET “Logic Level” como o IRLZ44N.'
+      },
+
+      // 3. Diodos & Zener
+      {
+        id: 'zener-3v3', name: 'Diodo Zener 3.3V', category: 'Diodos & Zener',
+        voltage: 3.3, currentMa: 15, currentRange: '5–20 mA', kind: 'zener', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue em polarização INVERSA (faixa escura/cátodo para o lado positivo através do resistor, ânodo para o GND). A tensão regulada de 3.3V sai em paralelo com o Zener.',
+        whereToUse: 'Proteção de entradas analógicas/digitais de 3.3V (ESP32), referência de tensão simples e grampeamento de sinais.',
+        recommendation: 'A corrente do Zener deve cobrir a corrente da carga + 5 mA mínimos para manter a regulação. Verifique sempre a potência do Zener (geralmente 0.5W ou 1W).'
+      },
+      {
+        id: 'zener-5v1', name: 'Diodo Zener 5.1V', category: 'Diodos & Zener',
+        voltage: 5.1, currentMa: 15, currentRange: '5–20 mA', kind: 'zener', isInductive: false, isHighCurrent: false,
+        howToUse: 'Conecte o cátodo (faixa preta) ao resistor em série vindo de +Vcc e o ânodo ao GND. A saída estável de ~5.1V é retirada no nó entre resistor e cátodo.',
+        whereToUse: 'Proteção contra sobretensão em portas de 5V (Arduino/USB), circuitos grampeadores e referências de comparadores.',
+        recommendation: 'Não use Zener como fonte principal para motores ou módulos Wi-Fi; para cargas que variam muito de corrente, utilize um regulador linear ou Buck.'
+      },
+      {
+        id: 'zener-9v1', name: 'Diodo Zener 9.1V', category: 'Diodos & Zener',
+        voltage: 9.1, currentMa: 10, currentRange: '5–15 mA', kind: 'zener', isInductive: false, isHighCurrent: false,
+        howToUse: 'Monte em paralelo com a carga de alta impedância e sempre com resistor limitador em série com a fonte (que deve ser maior que 9.1V, ex: 12V ou 24V).',
+        whereToUse: 'Pré-regulação para circuitos analógicos, limites de disparo e proteção de gate de MOSFETs.',
+        recommendation: 'Lembre-se: quando a carga desliga, toda a corrente calculada passa pelo Zener. Confira se Pz = 9.1V × Iz fica abaixo da metade do limite do componente.'
+      },
+      {
+        id: 'zener-12v', name: 'Diodo Zener 12V', category: 'Diodos & Zener',
+        voltage: 12.0, currentMa: 10, currentRange: '5–15 mA', kind: 'zener', isInductive: false, isHighCurrent: false,
+        howToUse: 'Cátodo (faixa) ligado ao resistor limitador vindo de fonte superior a 12V (ex: 15V–24V); ânodo ligado ao GND.',
+        whereToUse: 'Proteção de gate (Vgs máx) em MOSFETs industriais, referências de carregadores de bateria e limitadores.',
+        recommendation: 'Um Zener 12V 1/2W suporta no máximo ~41 mA teóricos. Operar entre 5 mA e 15 mA garante excelente estabilidade térmica.'
+      },
+      {
+        id: 'diode-1n4007', name: 'Diodo Retificador 1N4007 (teste/polarização)', category: 'Diodos & Zener',
+        voltage: 0.7, currentMa: 10, currentRange: '1–1000 mA máx', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Em polarização direta, o ânodo (sem faixa) vai ao +Vcc através do resistor e o cátodo (faixa prateada) vai ao GND.',
+        whereToUse: 'Retificação de fontes AC/DC, proteção contra inversão de polaridade e díodo flyback em bobinas de relés.',
+        recommendation: 'Não é um díodo rápido para altas frequências (use 1N4148 ou Schottky nesses casos). Suporta até 1000V reversos e 1A contínuo.'
+      },
+      {
+        id: 'diode-1n4148', name: 'Diodo de Sinal 1N4148 (polarização)', category: 'Diodos & Zener',
+        voltage: 0.7, currentMa: 10, currentRange: '1–200 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Identifique o cátodo pela faixa preta no corpo de vidro. Em polarização direta apresenta queda típica entre 0.65V e 0.75V.',
+        whereToUse: 'Portas lógicas a díodos, matrizes de botões (anti-ghosting), comutação rápida e proteção de entradas.',
+        recommendation: 'Por ser um díodo de pequeno sinal (máx 200 mA contínuos), nunca o utilize para retificar alimentação de cargas potentes.'
+      },
+
+      // 4. Áudio & Indicadores
+      {
+        id: 'buzzer-active-5v', name: 'Buzzer Ativo 5V', category: 'Áudio & Indicadores',
+        voltage: 5.0, currentMa: 30, currentRange: '20–35 mA', kind: 'load', isInductive: false, isHighCurrent: false,
+        howToUse: 'Possui oscilador interno: basta aplicar 5V respeitando polaridade (+ no topo da carcaça). Pode ser ligado com transístor NPN para proteger o pino do microcontrolador.',
+        whereToUse: 'Alarmes de porta aberta, bipes de confirmação em teclados, temporizadores e alertas sonoros simples.',
+        recommendation: 'Como puxa até 35 mA, evite ligar diretamente a um pino do ESP32 (limite 12 mA) ou Arduino por longos períodos. Use um BC547 como driver.'
+      },
+      {
+        id: 'buzzer-active-12v', name: 'Buzzer Ativo 12V', category: 'Áudio & Indicadores',
+        voltage: 12.0, currentMa: 25, currentRange: '15–35 mA', kind: 'load', isInductive: false, isHighCurrent: false,
+        howToUse: 'Alimente com 12V DC observando o terminal + (perna mais comprida). Para acionar via Arduino, utilize um transístor NPN (BC547/2N2222) com resistor de base.',
+        whereToUse: 'Sistemas de alarme automotivos, painéis industriais, campainhas eletrónicas e aviso de erro em máquinas.',
+        recommendation: 'Se ligar em 24V com resistor série, confirme a potência do resistor. Prefira sempre alimentação direta de 12V.'
+      },
+      {
+        id: 'buzzer-passive-5v', name: 'Buzzer Passivo Piezoelétrico 5V', category: 'Áudio & Indicadores',
+        voltage: 5.0, currentMa: 15, currentRange: '5–30 mA', kind: 'load', isInductive: false, isHighCurrent: false,
+        howToUse: 'Não apita com tensão contínua fixa: precisa de uma onda quadrada/PWM (ex: função tone() no Arduino) para reproduzir notas musicais e frequências.',
+        whereToUse: 'Melodias, jogos educativos, sensores de estacionamento com tons variáveis e alarmes multi-frequência.',
+        recommendation: 'Um resistor série de 100Ω a 220Ω ajuda a reduzir picos de corrente no pino do microcontrolador e suaviza o volume agudo.'
+      },
+      {
+        id: 'motor-vibracall', name: 'Motor Vibracall (vibração) 3V', category: 'Áudio & Indicadores',
+        voltage: 3.0, currentMa: 70, currentRange: '60–100 mA', kind: 'load', isInductive: true, isHighCurrent: false,
+        howToUse: 'Ligue através de um transístor NPN com díodo flyback (1N4007 ou 1N4148) em paralelo com o motor. Não conecte diretamente a pinos GPIO.',
+        whereToUse: 'Alertas táteis em projetos vestíveis (wearables), comandos de jogos e notificações silenciosas.',
+        recommendation: 'Se alimentar com 5V através de resistor, a queda gera calor considerável no arranque. Um díodo em paralelo protege o transístor contra picos indutivos.'
+      },
+      {
+        id: 'lamp-mini-6v', name: 'Lâmpada Incandescente Miniatura 6V', category: 'Áudio & Indicadores',
+        voltage: 6.0, currentMa: 100, currentRange: '80–250 mA', kind: 'load', isInductive: false, isHighCurrent: false,
+        howToUse: 'Não tem polaridade: pode ligar em qualquer sentido em corrente contínua ou alternada.',
+        whereToUse: 'Painéis antigos, lanternas clássicas, experiências didáticas de resistência variável com temperatura.',
+        recommendation: 'A resistência do filamento a frio é bem menor que aceso, causando pico inicial de corrente (~5× maior) no instante de ligação.'
+      },
+      {
+        id: 'led-strip-12v', name: 'Fita / Módulo LED 12V (3 LEDs)', category: 'Áudio & Indicadores',
+        voltage: 12.0, currentMa: 20, currentRange: '20–60 mA por segmento', kind: 'load', isInductive: false, isHighCurrent: false,
+        howToUse: 'Cada segmento cortável de 3 LEDs já tem resistor SMD integrado. Alimente diretamente com 12V DC respeitando + e −.',
+        whereToUse: 'Iluminação de estantes, automóveis, vitrines, decoração e letreiros luminosos.',
+        recommendation: 'Nunca aplique 24V direto numa fita de 12V. Para controlar brilho com PWM, use um MOSFET logic-level ou módulo driver.'
+      },
+
+      // 5. Relés & Atuadores
+      {
+        id: 'relay-5v', name: 'Bobina de Relé 5V DC (SRD-05VDC)', category: 'Relés & Atuadores',
+        voltage: 5.0, currentMa: 72, currentRange: '65–80 mA', kind: 'load', isInductive: true, isHighCurrent: false,
+        howToUse: 'Acione com transístor NPN (2N2222/BC337) e coloque obrigatoriamente um díodo 1N4007 (flyback) em antiparalelo com a bobina (cátodo no +5V).',
+        whereToUse: 'Automação residencial (lâmpadas, tomadas), controlo de bombas pequenas e isolamento entre baixa e alta tensão.',
+        recommendation: 'A bobina não pode ser ligada direto ao pino do Arduino (máx 40 mA). Mantenha as trilhas de AC (110V/220V) bem isoladas da lógica DC.'
+      },
+      {
+        id: 'relay-12v', name: 'Bobina de Relé 12V DC (SRD-12VDC)', category: 'Relés & Atuadores',
+        voltage: 12.0, currentMa: 35, currentRange: '30–45 mA', kind: 'load', isInductive: true, isHighCurrent: false,
+        howToUse: 'Ligue a bobina a +12V e ao coletor do transístor NPN. Inclua sempre o díodo 1N4007 com a faixa prateada voltada para o +12V.',
+        whereToUse: 'Painéis automotivos, sistemas solares, bombas de água 12V e controlo de iluminação exterior.',
+        recommendation: 'Relés de 12V consomem metade da corrente de um relé de 5V, sendo ideais para sistemas com bateria e múltiplos relés ativos.'
+      },
+      {
+        id: 'relay-24v', name: 'Bobina de Relé 24V DC', category: 'Relés & Atuadores',
+        voltage: 24.0, currentMa: 18, currentRange: '15–25 mA', kind: 'load', isInductive: true, isHighCurrent: false,
+        howToUse: 'Alimente com fonte industrial de 24V DC e utilize díodo flyback (1N4007) em paralelo com os terminais da bobina.',
+        whereToUse: 'Quadros elétricos industriais, integração com CLPs (PLCs) e automação predial.',
+        recommendation: 'Verifique se o transístor driver suporta com folga tensão Vce superior a 24V (ex: BC547 suporta 45V, TIP122 suporta 100V).'
+      },
+      {
+        id: 'solenoid-12v', name: 'Válvula Solenoide 12V', category: 'Relés & Atuadores',
+        voltage: 12.0, currentMa: 400, currentRange: '300–600 mA', kind: 'load', isInductive: true, isHighCurrent: true,
+        howToUse: 'Comande via relé ou MOSFET com díodo flyback robusto (1N4007/1N5408). Respeite o sentido da seta no corpo da válvula para passagem de água.',
+        whereToUse: 'Rega automática de jardins, máquinas de lavar, dispensadores e sistemas pneumáticos leves.',
+        recommendation: 'Evite usar resistor série para baixar tensão de 24V→12V: desperdiçaria ~5W de calor. Use fonte de 12V dedicada ou conversor Buck.'
+      },
+      {
+        id: 'servo-sg90', name: 'Micro Servo Motor SG90', category: 'Relés & Atuadores',
+        voltage: 5.0, currentMa: 200, currentRange: '500–700 mA pico', kind: 'load', isInductive: true, isHighCurrent: true,
+        howToUse: 'Fio castanho = GND, vermelho = +5V, laranja = sinal PWM (50Hz). Una sempre o GND da fonte externa ao GND do microcontrolador.',
+        whereToUse: 'Braços robóticos didáticos, travas de porta leves, câmaras pan-tilt e aeromodelismo.',
+        recommendation: 'Nunca alimente um servo pelo pino 5V do Arduino/USB junto com sensores: picos de 600 mA causam reinícios (reset). Use fonte 5V separada.'
+      },
+      {
+        id: 'peltier-12v', name: 'Pastilha Peltier TEC1-12706', category: 'Relés & Atuadores',
+        voltage: 12.0, currentMa: 4000, currentRange: '3–6 A', kind: 'load', isInductive: false, isHighCurrent: true,
+        howToUse: 'Nunca ligue sem dissipador grande com ventoinha no lado quente! Fio vermelho = +, preto = −. Inverta a polaridade apenas se quiser inverter frio/quente.',
+        whereToUse: 'Minifrigoríficos portáteis, refrigeração de bebidas, câmaras de teste e controlo térmico de precisão.',
+        recommendation: 'Jamais utilize resistor em série para limitar uma Peltier — a potência perdida seria enorme. Use fonte chaveada 12V 6A–10A e controlo por MOSFET.'
+      },
+
+      // 6. Motores & Ventoinhas
+      {
+        id: 'motor-dc-3v', name: 'Micro Motor DC 3V', category: 'Motores & Ventoinhas',
+        voltage: 3.0, currentMa: 150, currentRange: '100–300 mA', kind: 'load', isInductive: true, isHighCurrent: false,
+        howToUse: 'Use um transístor NPN ou ponte H (L293D/DRV8833) para ligar e inverter o sentido. Adicione díodo flyback e um capacitor de 100nF entre os terminais para filtrar ruído.',
+        whereToUse: 'Brinquedos motorizados, pequenos carrinhos didáticos e ventiladores portáteis a pilha.',
+        recommendation: 'Em travamento mecânico (stall), a corrente pode triplicar. Dimensione sempre o driver para o pico máximo.'
+      },
+      {
+        id: 'motor-dc-5v', name: 'Motor DC Mini 5V–6V', category: 'Motores & Ventoinhas',
+        voltage: 5.0, currentMa: 250, currentRange: '150–500 mA', kind: 'load', isInductive: true, isHighCurrent: true,
+        howToUse: 'Controle velocidade via PWM com MOSFET logic-level ou transístor de média potência (2N2222/BD139) + díodo 1N4007.',
+        whereToUse: 'Robôs móveis escolares, bombas de água USB e pequenos atuadores rotativos.',
+        recommendation: 'Prefira controlo PWM em vez de resistor série: o resistor perde energia em calor e tira torque ao motor no arranque.'
+      },
+      {
+        id: 'fan-5v', name: 'Ventoinha / Cooler DC 5V', category: 'Motores & Ventoinhas',
+        voltage: 5.0, currentMa: 150, currentRange: '100–250 mA', kind: 'load', isInductive: true, isHighCurrent: false,
+        howToUse: 'Fio vermelho = +5V, preto = GND. Para ligar/desligar por software, utilize um transístor NPN ou MOSFET como chave low-side.',
+        whereToUse: 'Arrefecimento de Raspberry Pi, fontes de bancada, caixas de projetos 3D e routers.',
+        recommendation: 'Não ligue a ventoinha diretamente aos pinos lógicos do microcontrolador. Verifique a seta lateral da carcaça para orientar o fluxo de ar.'
+      },
+      {
+        id: 'fan-12v', name: 'Ventoinha / Cooler DC 12V', category: 'Motores & Ventoinhas',
+        voltage: 12.0, currentMa: 180, currentRange: '100–350 mA', kind: 'load', isInductive: true, isHighCurrent: false,
+        howToUse: 'Alimente com fonte 12V DC. Se tiver 3 fios, o amarelo/branco é tacómetro; se tiver 4 fios, o azul recebe sinal PWM de controlo.',
+        whereToUse: 'Computadores, amplificadores de áudio, estufas de impressão 3D e fontes chaveadas.',
+        recommendation: 'Para reduzir ruído de uma ventoinha 12V, usar um regulador DC-DC ajustado para 8V–9V é muito mais eficiente e seguro que um resistor.'
+      },
+      {
+        id: 'stepper-28byj48', name: 'Motor de Passo 28BYJ-48 5V', category: 'Motores & Ventoinhas',
+        voltage: 5.0, currentMa: 240, currentRange: '150–300 mA', kind: 'load', isInductive: true, isHighCurrent: false,
+        howToUse: 'Ligue sempre através da placa driver ULN2003 fornecida no kit. Alimente o driver com fonte 5V estável e una o GND ao do microcontrolador.',
+        whereToUse: 'Relógios mecânicos, cortinas automatizadas leves, radares ultrassónicos giratórios e pequenos posicionadores.',
+        recommendation: 'Desative as bobinas (coloque todas as saídas em LOW) quando o motor estiver parado para evitar aquecimento desnecessário e poupar bateria.'
+      },
+
+      // 7. Sensores, Entradas & GPIOs
+      {
+        id: 'button-pullup', name: 'Botão Tactile / Push-Button (Pull-up / Pull-down)', category: 'Sensores, Entradas & GPIOs',
+        voltage: 0.0, currentMa: 0.5, currentRange: '0.3–1 mA (4.7k–10kΩ)', kind: 'pullup', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue o resistor entre o pino de entrada digital e +Vcc (pull-up) ou GND (pull-down). O botão fecha o pino para o nível oposto quando pressionado.',
+        whereToUse: 'Teclados, botões de reset, fins de curso e seleção de menus em microcontroladores.',
+        recommendation: '10kΩ é o padrão universal (corrente ≈ 0.5 mA em 5V). Em ambientes com muito ruído elétrico ou cabos longos, reduza para 4.7kΩ ou 2.2kΩ.'
+      },
+      {
+        id: 'hall-a3144', name: 'Sensor Hall A3144 (saída Pull-up)', category: 'Sensores, Entradas & GPIOs',
+        voltage: 0.4, currentMa: 2, currentRange: '1–10 mA', kind: 'pullup', isInductive: false, isHighCurrent: false,
+        howToUse: 'Pino 1 = +Vcc (4.5–24V), Pino 2 = GND, Pino 3 = Saída coletor aberto. Ligue este resistor pull-up entre o Pino 3 e o +Vcc lógico (3.3V ou 5V).',
+        whereToUse: 'Tacómetros (RPM), sensores de velocidade de bicicletas, fim de curso sem contacto e deteção de ímanes.',
+        recommendation: 'Por ter saída open-collector, pode alimentar o sensor com 12V e ligar o pull-up para 3.3V/5V, protegendo diretamente a entrada do microcontrolador.'
+      },
+      {
+        id: 'ntc-10k', name: 'Termistor NTC 10kΩ (divisor de referência)', category: 'Sensores, Entradas & GPIOs',
+        voltage: 0.0, currentMa: 0.5, currentRange: '0.1–0.5 mA (10kΩ)', kind: 'pullup', isInductive: false, isHighCurrent: false,
+        howToUse: 'Monte um divisor de tensão com o NTC e um resistor fixo de precisão igual ao valor nominal (10kΩ ±1%). Leia o ponto médio numa entrada analógica (ADC).',
+        whereToUse: 'Termómetros digitais, impressoras 3D, controlo de temperatura de baterias e aquários.',
+        recommendation: 'Mantenha a corrente baixa (<0.5 mA) para evitar autoaquecimento (self-heating) do termistor, o que falsearia a leitura de temperatura.'
+      },
+      {
+        id: 'ldr-5mm', name: 'Fotoresistor LDR 5mm (divisor de referência)', category: 'Sensores, Entradas & GPIOs',
+        voltage: 0.0, currentMa: 0.5, currentRange: '0.5–1 mA (10kΩ)', kind: 'pullup', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue em divisor de tensão com resistor fixo (tipicamente 10kΩ) e meça a tensão no nó central através de uma entrada ADC ou comparador (ex: LM358).',
+        whereToUse: 'Iluminação noturna automática, seguidores solares, ajuste de brilho de ecrãs e alarmes por corte de luz.',
+        recommendation: 'Inverter as posições do LDR e do resistor fixo inverte o comportamento da tensão (sobe com luz vs sobe no escuro).'
+      },
+      {
+        id: 'hcsr04', name: 'Sensor Ultrassónico HC-SR04 (alimentação)', category: 'Sensores, Entradas & GPIOs',
+        voltage: 5.0, currentMa: 15, currentRange: '10–20 mA', kind: 'load', isInductive: false, isHighCurrent: false,
+        howToUse: 'Alimente com 5V DC nos pinos VCC/GND. Envie pulso de 10µs no Trigger e meça o tempo em nível alto no pino Echo.',
+        whereToUse: 'Medição de nível de água em tanques, robôs desvia-obstáculos e sensores de estacionamento.',
+        recommendation: 'Se ligar o HC-SR04 a um ESP32/ESP8266 (3.3V), use um divisor de tensão (ex: 1kΩ + 2.2kΩ) no pino Echo para reduzir os 5V para ~3.3V e não queimar o chip.'
+      },
+      {
+        id: 'hcsr501', name: 'Sensor PIR Movimento HC-SR501 (alimentação)', category: 'Sensores, Entradas & GPIOs',
+        voltage: 5.0, currentMa: 65, currentRange: '50–100 mA', kind: 'load', isInductive: false, isHighCurrent: false,
+        howToUse: 'Alimente com 5V–12V no pino VCC (tem regulador 3.3V interno). A saída OUT entrega nível lógico 3.3V seguro para Arduino e ESP32.',
+        whereToUse: 'Alarmes de presença, luzes automáticas de corredor e sistemas de poupança de energia.',
+        recommendation: 'Aguarde 30 a 60 segundos após ligar para que o sensor estabilize com a radiação infravermelha ambiente antes de confiar nas leituras.'
+      },
+      {
+        id: 'gpio-arduino', name: 'Pino GPIO Arduino Uno / Nano (5V, proteção)', category: 'Sensores, Entradas & GPIOs',
+        voltage: 0.0, currentMa: 15, currentRange: '15–20 mA (40 mA máx)', kind: 'pullup', isInductive: false, isHighCurrent: false,
+        howToUse: 'Use resistor série para limitar a corrente que entra ou sai de cada pino digital (ex: 220Ω–330Ω para LEDs ou proteção contra curto-circuito acidental).',
+        whereToUse: 'Ligações diretas entre pinos digitais, entradas de botões, barramentos e LEDs de teste.',
+        recommendation: 'Embora o máximo absoluto por pino seja 40 mA, o limite total do microcontrolador ATmega328P é 200 mA. Projete sempre abaixo de 20 mA por pino.'
+      },
+      {
+        id: 'gpio-esp32', name: 'Pino GPIO ESP32 / ESP8266 (3.3V, proteção)', category: 'Sensores, Entradas & GPIOs',
+        voltage: 0.0, currentMa: 10, currentRange: '10–12 mA recomendado', kind: 'pullup', isInductive: false, isHighCurrent: false,
+        howToUse: 'Proteja pinos digitais com resistores série (ex: 330Ω–1kΩ) quando interligar a módulos externos. Respeite sempre o nível lógico máximo de 3.3V.',
+        whereToUse: 'Projetos IoT, automação Wi-Fi/Bluetooth e sensores digitais de baixa potência.',
+        recommendation: 'Os pinos do ESP32 NÃO são tolerantes a 5V. Nunca ligue saídas de 5V diretamente sem divisor de tensão ou conversor de nível lógico.'
+      },
+      {
+        id: 'lcd-16x2-bl', name: 'Módulo Display LCD 16x2 (Backlight LED)', category: 'Sensores, Entradas & GPIOs',
+        voltage: 4.2, currentMa: 20, currentRange: '15–30 mA', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue este resistor entre +5V e o pino A (15, ânodo do backlight) se o módulo não tiver resistor SMD soldado na parte traseira.',
+        whereToUse: 'Estações meteorológicas, voltímetros, menus de configuração e painéis de diagnóstico.',
+        recommendation: 'Confirme na placa se já existe o resistor R8/R9 em série (ex: 100Ω ou 220Ω). Caso exista, pode ligar o pino 15 direto em 5V.'
+      },
+      {
+        id: 'oled-096', name: 'Módulo Display OLED 0.96" I2C', category: 'Sensores, Entradas & GPIOs',
+        voltage: 3.3, currentMa: 20, currentRange: '15–30 mA', kind: 'load', isInductive: false, isHighCurrent: false,
+        howToUse: 'Ligue VCC (3.3V ou 5V se tiver regulador onboard), GND, SCL e SDA. Os resistores pull-up I2C já costumam vir soldados na placa do módulo.',
+        whereToUse: 'Instrumentos compactos, wearables, gráficos em tempo real e painéis com baixo consumo de energia.',
+        recommendation: 'O consumo varia conforme o número de pixels acesos. Em interfaces estáticas, evite manter o brilho no máximo o tempo todo para prevenir burn-in.'
+      },
+
+      // 8. Personalizado
+      {
+        id: 'custom', name: 'Qualquer componente (personalizado)', category: 'Personalizado',
+        voltage: 2.0, currentMa: 20, currentRange: 'Definido pelo utilizador', kind: 'series', isInductive: false, isHighCurrent: false,
+        howToUse: 'Insira a tensão nominal de trabalho (Vcomp) e a corrente nominal (Inom) consultando o datasheet ou etiqueta do componente.',
+        whereToUse: 'Qualquer equipamento, protótipo, sensor especial, LED exótico ou carga resistiva não listada na base padrão.',
+        recommendation: 'Confira sempre se a potência dissipada no resistor é segura. Se ultrapassar 0.5W–1W, considere usar um regulador chaveado (Buck) ou fonte adequada.'
+      }
+    ];
+
+    // Série comercial E12
+    const E12 = [1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+
+    // Cores para código 4 faixas (±5%)
+    const DIGIT_COLORS = [
+      { name: 'Preto', hex: '#111827', text: '#FFFFFF' },
+      { name: 'Castanho', hex: '#78350F', text: '#FFFFFF' },
+      { name: 'Vermelho', hex: '#DC2626', text: '#FFFFFF' },
+      { name: 'Laranja', hex: '#F97316', text: '#FFFFFF' },
+      { name: 'Amarelo', hex: '#EAB308', text: '#111827' },
+      { name: 'Verde', hex: '#16A34A', text: '#FFFFFF' },
+      { name: 'Azul', hex: '#2563EB', text: '#FFFFFF' },
+      { name: 'Violeta', hex: '#7C3AED', text: '#FFFFFF' },
+      { name: 'Cinza', hex: '#64748B', text: '#FFFFFF' },
+      { name: 'Branco', hex: '#F8FAFC', text: '#111827' }
+    ];
+
+    const MULT_COLORS = {
+      '-2': { name: 'Prateado', hex: '#94A3B8', text: '#111827' },
+      '-1': { name: 'Dourado', hex: '#D4AF37', text: '#111827' },
+      '0': { name: 'Preto', hex: '#111827', text: '#FFFFFF' },
+      '1': { name: 'Castanho', hex: '#78350F', text: '#FFFFFF' },
+      '2': { name: 'Vermelho', hex: '#DC2626', text: '#FFFFFF' },
+      '3': { name: 'Laranja', hex: '#F97316', text: '#FFFFFF' },
+      '4': { name: 'Amarelo', hex: '#EAB308', text: '#111827' },
+      '5': { name: 'Verde', hex: '#16A34A', text: '#FFFFFF' },
+      '6': { name: 'Azul', hex: '#2563EB', text: '#FFFFFF' }
+    };
+
+    // Estado da Aplicação
+    let state = {
+      selectedId: 'led-red-5mm',
+      vcc: 5.0,
+      qty: 1,
+      manualEdit: false,
+      customName: 'Meu Componente',
+      customV: 2.0,
+      customI: 20,
+      customUnit: 'mA',
+      lastSummaryText: ''
+    };
+
+    // Lista pré-calculada de valores E12 de 1Ω até 9.1MΩ
+    const E12_VALUES = [];
+    for (let exp = 0; exp <= 6; exp++) {
+      const mult = Math.pow(10, exp);
+      for (const base of E12) {
+        E12_VALUES.push(Math.round(base * mult * 100) / 100);
+      }
+    }
+
+    // Formatadores
+    function formatOhms(ohms) {
+      if (!isFinite(ohms) || ohms < 0) return '—';
+      if (ohms >= 1e6) return `${(ohms / 1e6).toFixed(ohms % 1e6 === 0 ? 1 : 2).replace(/\.00$/, '')} MΩ`;
+      if (ohms >= 1e3) return `${(ohms / 1e3).toFixed(ohms >= 1e4 ? 1 : 2).replace(/\.0+$/, '')} kΩ`;
+      if (ohms < 10) return `${ohms.toFixed(1).replace(/\.0$/, '')} Ω`;
+      return `${Math.round(ohms)} Ω`;
+    }
+
+    function formatPower(watts) {
+      if (!isFinite(watts) || watts < 0) return '—';
+      if (watts < 1) return `${(watts * 1000).toFixed(watts < 0.01 ? 1 : 0)} mW`;
+      return `${watts.toFixed(2)} W`;
+    }
+
+    function formatCurrent(mA) {
+      if (!isFinite(mA) || mA < 0) return '—';
+      if (mA >= 1000) return `${(mA / 1000).toFixed(2)} A`;
+      return `${mA.toFixed(mA < 1 ? 2 : 1)} mA`;
+    }
+
+    function getCommercialPowerRating(watts) {
+      const required = watts * 2; // margem de segurança 2x
+      if (required <= 0.25) return { label: '1/4W (0.25W)', warn: false, severe: false };
+      if (required <= 0.5) return { label: '1/2W (0.5W)', warn: false, severe: false };
+      if (required <= 1.0) return { label: '1W', warn: true, severe: false };
+      if (required <= 2.0) return { label: '2W', warn: true, severe: false };
+      if (required <= 5.0) return { label: '5W (cerâmico)', warn: true, severe: true };
+      return { label: 'Usar Regulador DC-DC', warn: true, severe: true };
+    }
+
+    function findE12(exact) {
+      if (exact <= 0 || !isFinite(exact)) return { safe: 0, nearest: 0 };
+      let safe = E12_VALUES[E12_VALUES.length - 1];
+      for (const v of E12_VALUES) {
+        if (v >= exact - 1e-9) {
+          safe = v;
+          break;
+        }
+      }
+      let nearest = E12_VALUES[0];
+      let minDiff = Math.abs(exact - nearest);
+      for (const v of E12_VALUES) {
+        const d = Math.abs(exact - v);
+        if (d < minDiff) {
+          minDiff = d;
+          nearest = v;
+        }
+      }
+      return { safe, nearest };
+    }
+
+    function getColorBands(ohms) {
+      if (!ohms || ohms < 1) {
+        return [
+          { name: 'Preto', hex: '#111827', text: '#FFFFFF' },
+          { name: 'Preto', hex: '#111827', text: '#FFFFFF' },
+          { name: 'Dourado', hex: '#D4AF37', text: '#111827' },
+          { name: 'Dourado ±5%', hex: '#D4AF37', text: '#111827' }
+        ];
+      }
+      const exp = Math.floor(Math.log10(ohms)) - 1;
+      let mantissa = Math.round(ohms / Math.pow(10, exp));
+      let adjExp = exp;
+      if (mantissa >= 100) {
+        mantissa = Math.round(mantissa / 10);
+        adjExp += 1;
+      }
+      const d1 = Math.floor(mantissa / 10);
+      const d2 = mantissa % 10;
+      const multObj = MULT_COLORS[String(Math.max(-2, Math.min(6, adjExp)))] || MULT_COLORS['0'];
+      return [
+        DIGIT_COLORS[d1] || DIGIT_COLORS[0],
+        DIGIT_COLORS[d2] || DIGIT_COLORS[0],
+        multObj,
+        { name: 'Dourado ±5%', hex: '#D4AF37', text: '#111827' }
+      ];
+    }
+
+    // Elementos DOM
+    const el = {
+      themeToggle: document.getElementById('themeToggle'),
+      themeIcon: document.getElementById('themeIcon'),
+      themeText: document.getElementById('themeText'),
+      tabCalcBtn: document.getElementById('tabCalcBtn'),
+      tabTableBtn: document.getElementById('tabTableBtn'),
+      viewCalculator: document.getElementById('viewCalculator'),
+      viewTable: document.getElementById('viewTable'),
+      quickSearch: document.getElementById('quickSearch'),
+      categoryFilter: document.getElementById('categoryFilter'),
+      componentSelect: document.getElementById('componentSelect'),
+      compCountBadge: document.getElementById('compCountBadge'),
+      nomVText: document.getElementById('nomVText'),
+      nomIText: document.getElementById('nomIText'),
+      nomRangeText: document.getElementById('nomRangeText'),
+      manualEditToggle: document.getElementById('manualEditToggle'),
+      customFieldsBox: document.getElementById('customFieldsBox'),
+      customNameWrapper: document.getElementById('customNameWrapper'),
+      customNameInput: document.getElementById('customNameInput'),
+      customVInput: document.getElementById('customVInput'),
+      customIInput: document.getElementById('customIInput'),
+      customUnitSelect: document.getElementById('customUnitSelect'),
+      qtySeriesBox: document.getElementById('qtySeriesBox'),
+      qtySeriesInput: document.getElementById('qtySeriesInput'),
+      qtyMinusBtn: document.getElementById('qtyMinusBtn'),
+      qtyPlusBtn: document.getElementById('qtyPlusBtn'),
+      vccSlider: document.getElementById('vccSlider'),
+      vccInput: document.getElementById('vccInput'),
+      vccDisplayBadge: document.getElementById('vccDisplayBadge'),
+      alertsContainer: document.getElementById('alertsContainer'),
+      resExactVal: document.getElementById('resExactVal'),
+      resExactSub: document.getElementById('resExactSub'),
+      resE12SafeVal: document.getElementById('resE12SafeVal'),
+      resE12SafeSub: document.getElementById('resE12SafeSub'),
+      powerVal: document.getElementById('powerVal'),
+      powerRecSub: document.getElementById('powerRecSub'),
+      e12NearestText: document.getElementById('e12NearestText'),
+      e12NearestDiff: document.getElementById('e12NearestDiff'),
+      copySummaryBtn: document.getElementById('copySummaryBtn'),
+      copyBtnIcon: document.getElementById('copyBtnIcon'),
+      copyBtnText: document.getElementById('copyBtnText'),
+      colorBandResistorLabel: document.getElementById('colorBandResistorLabel'),
+      colorBandsLegend: document.getElementById('colorBandsLegend'),
+      schematicSvg: document.getElementById('schematicSvg'),
+      schematicCurrentBadge: document.getElementById('schematicCurrentBadge'),
+      ohmStepsContainer: document.getElementById('ohmStepsContainer'),
+      tipComponentTitle: document.getElementById('tipComponentTitle'),
+      tipCategoryBadge: document.getElementById('tipCategoryBadge'),
+      tipHowToUse: document.getElementById('tipHowToUse'),
+      tipWhereToUse: document.getElementById('tipWhereToUse'),
+      tipRecommendation: document.getElementById('tipRecommendation'),
+      dynamicPowerNote: document.getElementById('dynamicPowerNote'),
+      tableSearch: document.getElementById('tableSearch'),
+      tableCategoryFilter: document.getElementById('tableCategoryFilter'),
+      tableSortSelect: document.getElementById('tableSortSelect'),
+      tableCountBadge: document.getElementById('tableCountBadge'),
+      componentsTableBody: document.getElementById('componentsTableBody')
+    };
+
+    // Inicializar categorias
+    const categories = [...new Set(COMPONENTS_DB.map(c => c.category))];
+    function populateCategories() {
+      categories.forEach(cat => {
+        const opt1 = document.createElement('option');
+        opt1.value = cat; opt1.textContent = cat;
+        el.categoryFilter.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = cat; opt2.textContent = cat;
+        el.tableCategoryFilter.appendChild(opt2);
+      });
+    }
+
+    // Popular <select> agrupado
+    function populateComponentSelect() {
+      const search = el.quickSearch.value.trim().toLowerCase();
+      const catFilter = el.categoryFilter.value;
+      const filtered = COMPONENTS_DB.filter(c => {
+        const matchCat = catFilter === 'Todas' || c.category === catFilter;
+        const matchSearch = !search || c.name.toLowerCase().includes(search) || c.category.toLowerCase().includes(search);
+        return matchCat && matchSearch;
+      });
+
+      el.compCountBadge.textContent = `${filtered.length} itens`;
+      el.componentSelect.innerHTML = '';
+
+      const grouped = {};
+      filtered.forEach(c => {
+        if (!grouped[c.category]) grouped[c.category] = [];
+        grouped[c.category].push(c);
+      });
+
+      Object.keys(grouped).forEach(cat => {
+        const og = document.createElement('optgroup');
+        og.label = cat;
+        grouped[cat].forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = `${c.name} (${c.voltage}V • ${formatCurrent(c.currentMa)})`;
+          og.appendChild(opt);
+        });
+        el.componentSelect.appendChild(og);
+      });
+
+      if (filtered.some(c => c.id === state.selectedId)) {
+        el.componentSelect.value = state.selectedId;
+      } else if (filtered.length > 0) {
+        state.selectedId = filtered[0].id;
+        el.componentSelect.value = state.selectedId;
+      }
+    }
+
+    function getCurrentComponent() {
+      return COMPONENTS_DB.find(c => c.id === state.selectedId) || COMPONENTS_DB[0];
+    }
+
+    // Renderizar esquema elétrico SVG dinâmico
+    function renderSchematic(comp, vcc, vDrop, vCompTotal, rE12, iRealMa, pRecLabel) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const wire = isDark ? '#94A3B8' : '#334155';
+      const txt = isDark ? '#F1F5F9' : '#0F172A';
+      const muted = isDark ? '#94A3B8' : '#64748B';
+      const boxFill = isDark ? '#1E293B' : '#F8FAFC';
+
+      let compSymbol = '';
+      if (comp.kind === 'series' && comp.category.includes('LED')) {
+        compSymbol = `
+          <polygon points="220,58 242,58 231,78" fill="#F59E0B" opacity="0.9" stroke="#B45309" stroke-width="1.5"/>
+          <line x1="218" y1="78" x2="244" y2="78" stroke="#B45309" stroke-width="2.5"/>
+          <line x1="245" y1="62" x2="255" y2="54" stroke="#F59E0B" stroke-width="1.8"/>
+          <line x1="248" y1="71" x2="258" y2="63" stroke="#F59E0B" stroke-width="1.8"/>
+        `;
+      } else if (comp.kind === 'base' || comp.kind === 'gate') {
+        compSymbol = `
+          <circle cx="231" cy="68" r="18" fill="${boxFill}" stroke="#1D4ED8" stroke-width="2"/>
+          <text x="231" y="72" text-anchor="middle" font-size="11" font-weight="bold" fill="#1D4ED8">${comp.kind === 'gate' ? 'G' : 'B'}</text>
+        `;
+      } else if (comp.kind === 'zener') {
+        compSymbol = `
+          <polygon points="220,76 242,76 231,58" fill="#059669" opacity="0.85" stroke="#065F46" stroke-width="1.5"/>
+          <polyline points="215,62 220,58 242,58 247,54" fill="none" stroke="#065F46" stroke-width="2.5"/>
+        `;
+      } else if (comp.isInductive) {
+        compSymbol = `
+          <rect x="215" y="52" width="32" height="32" rx="6" fill="${boxFill}" stroke="#7C3AED" stroke-width="2"/>
+          <path d="M222,68 q4,-10 8,0 q4,-10 8,0" fill="none" stroke="#7C3AED" stroke-width="2"/>
+        `;
+      } else {
+        compSymbol = `
+          <rect x="213" y="52" width="36" height="32" rx="6" fill="${boxFill}" stroke="#1D4ED8" stroke-width="2"/>
+          <text x="231" y="72" text-anchor="middle" font-size="10" font-weight="bold" fill="${txt}">CARGA</text>
+        `;
+      }
+
+      el.schematicSvg.innerHTML = `
+        <!-- Fios principais -->
+        <line x1="36" y1="32" x2="112" y2="32" stroke="${wire}" stroke-width="2.5"/>
+        <line x1="176" y1="32" x2="231" y2="32" stroke="${wire}" stroke-width="2.5"/>
+        <line x1="231" y1="32" x2="231" y2="52" stroke="${wire}" stroke-width="2.5"/>
+        <line x1="231" y1="84" x2="231" y2="112" stroke="${wire}" stroke-width="2.5"/>
+        <line x1="36" y1="112" x2="231" y2="112" stroke="${wire}" stroke-width="2.5"/>
+        <line x1="36" y1="32" x2="36" y2="112" stroke="${wire}" stroke-width="2.5" stroke-dasharray="4 3"/>
+
+        <!-- Fonte +Vcc -->
+        <circle cx="36" cy="72" r="18" fill="${boxFill}" stroke="#F59E0B" stroke-width="2.5"/>
+        <text x="36" y="69" text-anchor="middle" font-size="9" font-weight="bold" fill="#F59E0B">+Vcc</text>
+        <text x="36" y="81" text-anchor="middle" font-size="10" font-family="monospace" font-weight="bold" fill="${txt}">${vcc.toFixed(1)}V</text>
+
+        <!-- Resistor R -->
+        <rect x="112" y="20" width="64" height="24" rx="5" fill="#E6C99E" stroke="#B59363" stroke-width="2"/>
+        <text x="144" y="36" text-anchor="middle" font-size="10" font-family="monospace" font-weight="bold" fill="#111827">${formatOhms(rE12)}</text>
+        <text x="144" y="13" text-anchor="middle" font-size="9" font-family="monospace" fill="${muted}">ΔV=${vDrop >= 0 ? vDrop.toFixed(2) : '0.00'}V • ${pRecLabel}</text>
+
+        <!-- Componente -->
+        ${compSymbol}
+        <text x="275" y="66" font-size="9" font-family="monospace" font-weight="bold" fill="#F59E0B">${vCompTotal.toFixed(1)}V</text>
+        <text x="275" y="78" font-size="9" font-family="monospace" fill="${muted}">${formatCurrent(iRealMa)}</text>
+
+        <!-- GND -->
+        <line x1="219" y1="120" x2="243" y2="120" stroke="${wire}" stroke-width="2.5"/>
+        <line x1="224" y1="126" x2="238" y2="126" stroke="${wire}" stroke-width="2"/>
+        <line x1="228" y1="131" x2="234" y2="131" stroke="${wire}" stroke-width="1.5"/>
+        <text x="135" y="128" text-anchor="middle" font-size="10" font-family="monospace" fill="${muted}">GND (0V)</text>
+      `;
+    }
+
+    // Cálculo principal em tempo real
+    function calculateAndRender() {
+      const comp = getCurrentComponent();
+      const isCustom = comp.id === 'custom';
+      el.customNameWrapper.classList.toggle('hidden', !isCustom);
+      el.customFieldsBox.classList.toggle('hidden', !(isCustom || state.manualEdit));
+
+      const qty = Math.max(1, Math.min(10, parseInt(el.qtySeriesInput.value || '1', 10)));
+      state.qty = qty;
+
+      const vcc = Math.max(0.5, Math.min(60, parseFloat(el.vccInput.value || '5')));
+      state.vcc = vcc;
+      el.vccDisplayBadge.textContent = `${vcc.toFixed(1)} V`;
+
+      // Atualizar destaque nos botões preset
+      document.querySelectorAll('.vcc-preset').forEach(btn => {
+        const pv = parseFloat(btn.dataset.vcc);
+        if (Math.abs(pv - vcc) < 0.05) {
+          btn.className = 'vcc-preset py-1.5 px-2 rounded-xl border border-[#1D4ED8] bg-blue-50 dark:bg-blue-950/60 text-[#1D4ED8] dark:text-blue-300 font-mono text-xs font-bold transition cursor-pointer';
+        } else {
+          btn.className = 'vcc-preset py-1.5 px-2 rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs font-bold hover:border-[#F59E0B] hover:text-[#F59E0B] transition cursor-pointer';
+        }
+      });
+
+      // Valores efetivos
+      let vUnit = comp.voltage;
+      let iNomMa = comp.currentMa;
+      let displayName = comp.name;
+
+      if (isCustom || state.manualEdit) {
+        vUnit = Math.max(0, parseFloat(el.customVInput.value || '0'));
+        const rawI = Math.max(0.01, parseFloat(el.customIInput.value || '1'));
+        iNomMa = el.customUnitSelect.value === 'A' ? rawI * 1000 : rawI;
+        if (isCustom) displayName = el.customNameInput.value.trim() || 'Componente Personalizado';
+      }
+
+      el.nomVText.textContent = `${vUnit.toFixed(2)} V`;
+      el.nomIText.textContent = formatCurrent(iNomMa);
+      el.nomRangeText.textContent = comp.currentRange;
+
+      const vCompTotal = vUnit * qty;
+      const iAmps = iNomMa / 1000;
+      const vDrop = vcc - vCompTotal;
+
+      // Alertas Inteligentes
+      const alerts = [];
+      let rExact = 0;
+      let rSafe = 0;
+      let rNearest = 0;
+      let iRealMa = 0;
+      let pRes = 0;
+      let powerInfo = { label: '1/4W (0.25W)', warn: false, severe: false };
+
+      if (vcc < vCompTotal) {
+        alerts.push({
+          type: 'danger',
+          title: 'Tensão da fonte insuficiente!',
+          text: `A fonte (${vcc.toFixed(1)}V) é menor que a tensão necessária (${vCompTotal.toFixed(1)}V para ${qty}× ${displayName}). Aumente a tensão da fonte ou reduza a quantidade em série.`
+        });
+      } else if (vDrop === 0) {
+        if (comp.kind === 'series' && comp.category.includes('LED')) {
+          alerts.push({
+            type: 'warning',
+            title: 'Atenção: Vcc igual à tensão direta do LED',
+            text: 'Mesmo com Vcc = Vf, LEDs e díodos nunca devem ser ligados sem resistor limitador devido a variações térmicas. Recomenda-se uma fonte ligeiramente superior (ex: +0.5V a +2V) e resistor em série.'
+          });
+        } else {
+          alerts.push({
+            type: 'info',
+            title: 'Ligação direta possível (Vcc = Vcomp)',
+            text: `A fonte coincide exatamente com a tensão nominal (${vCompTotal.toFixed(1)}V). Não é necessário resistor limitador de tensão em série.`
+          });
+        }
+      }
+
+      if (vDrop > 0) {
+        rExact = vDrop / iAmps;
+        const e12 = findE12(rExact);
+        rSafe = e12.safe;
+        rNearest = e12.nearest;
+        iRealMa = (vDrop / rSafe) * 1000;
+        pRes = (vDrop * vDrop) / rSafe;
+        powerInfo = getCommercialPowerRating(pRes);
+
+        if ((comp.isHighCurrent || comp.isInductive) && pRes > 0.5) {
+          alerts.push({
+            type: pRes > 2.5 ? 'danger' : 'warning',
+            title: pRes > 2.5 ? 'Perda elevada por calor! Evite usar resistor.' : 'Atenção à dissipação térmica',
+            text: `Este componente é ${comp.isInductive ? 'indutivo ' : ''}de alta corrente e o resistor dissipará ${formatPower(pRes)} em calor. Prefira usar um regulador de tensão (LM7805, LM317, módulo Buck LM2596) ou controlo PWM/MOSFET.`
+          });
+        }
+      }
+
+      // Renderizar Alertas
+      el.alertsContainer.innerHTML = alerts.map(a => {
+        const styles = a.type === 'danger'
+          ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-800 dark:text-red-200'
+          : a.type === 'warning'
+            ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900 text-amber-800 dark:text-amber-200'
+            : 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900 text-blue-800 dark:text-blue-200';
+        const icon = a.type === 'danger' ? '🚨' : a.type === 'warning' ? '⚠️' : 'ℹ️';
+        return `<div class="rounded-xl border px-4 py-3 text-xs leading-relaxed ${styles}"><strong class="font-bold">${icon} ${a.title}</strong><br>${a.text}</div>`;
+      }).join('');
+
+      // Cartões de Destaque
+      el.resExactVal.textContent = vDrop > 0 ? formatOhms(rExact) : (vDrop === 0 ? '0 Ω' : '—');
+      el.resExactSub.textContent = `ΔV = ${vDrop > 0 ? vDrop.toFixed(2) : '0.00'} V`;
+      el.resE12SafeVal.textContent = vDrop > 0 ? formatOhms(rSafe) : '—';
+      el.resE12SafeSub.textContent = vDrop > 0 ? `I_real ≈ ${formatCurrent(iRealMa)}` : 'Sem corrente válida';
+      el.powerVal.textContent = vDrop > 0 ? formatPower(pRes) : '0 mW';
+      el.powerRecSub.textContent = vDrop > 0 ? `Usar: ${powerInfo.label}` : 'Sem dissipação';
+      el.powerRecSub.className = `text-xs font-semibold mt-1 ${powerInfo.severe ? 'text-[#DC2626] dark:text-red-400' : powerInfo.warn ? 'text-[#F59E0B]' : 'text-[#059669] dark:text-emerald-400'}`;
+
+      if (vDrop > 0) {
+        const iNearestMa = (vDrop / rNearest) * 1000;
+        const pct = ((iNearestMa - iNomMa) / iNomMa) * 100;
+        el.e12NearestText.textContent = formatOhms(rNearest);
+        el.e12NearestDiff.textContent = `(ΔI: ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
+      } else {
+        el.e12NearestText.textContent = '—';
+        el.e12NearestDiff.textContent = '';
+      }
+
+      // Código de Cores SVG
+      const bands = getColorBands(rSafe > 0 ? rSafe : 1);
+      el.colorBandResistorLabel.textContent = vDrop > 0 ? formatOhms(rSafe) : '—';
+      document.getElementById('band1').setAttribute('fill', bands[0].hex);
+      document.getElementById('band2').setAttribute('fill', bands[1].hex);
+      document.getElementById('band3').setAttribute('fill', bands[2].hex);
+      document.getElementById('band4').setAttribute('fill', bands[3].hex);
+
+      el.colorBandsLegend.innerHTML = bands.map((b, i) => `
+        <div class="rounded-lg py-1 px-1 text-[10px] font-bold border border-slate-200 dark:border-slate-700" style="background:${b.hex}; color:${b.text};">
+          F${i + 1}: ${b.name}
+        </div>
+      `).join('');
+
+      // Esquema SVG
+      el.schematicCurrentBadge.textContent = `I = ${formatCurrent(iRealMa)}`;
+      renderSchematic(comp, vcc, vDrop, vCompTotal, rSafe, iRealMa, powerInfo.label);
+
+      // Passo a Passo da Lei de Ohm
+      let stepsHtml = '';
+      if (comp.kind === 'gate') {
+        stepsHtml = `
+          <div>• <strong>Caso Especial (MOSFET Gate):</strong> O Gate é capacitivo e não consome corrente contínua.</div>
+          <div>• O resistor serve para limitar o pico transitório de carga: <strong>R = Vcc / I_pico</strong> = ${vcc.toFixed(1)}V / ${iAmps.toFixed(4)}A = <strong>${formatOhms(rExact)}</strong></div>
+          <div>• Prática recomendada: use <strong>100Ω a 220Ω</strong> em série + pull-down de <strong>10 kΩ</strong> do Gate ao GND.</div>
+        `;
+      } else if (comp.kind === 'pullup') {
+        stepsHtml = `
+          <div>• <strong>Caso Especial (Pull-up / Proteção / Divisor):</strong> Limita a corrente do pino a um valor seguro (${formatCurrent(iNomMa)}).</div>
+          <div>• R = (${vcc.toFixed(1)}V − ${vCompTotal.toFixed(1)}V) / ${iAmps.toFixed(4)}A = <strong>${formatOhms(rExact)}</strong></div>
+          <div>• Comercial E12 seguro: <strong>${formatOhms(rSafe)}</strong> • Potência: <strong>${formatPower(pRes)}</strong></div>
+        `;
+      } else if (vDrop > 0) {
+        stepsHtml = `
+          <div>1. <strong>Queda de tensão no resistor:</strong> ΔV = V<sub>cc</sub> − V<sub>comp</sub> = ${vcc.toFixed(1)}V − ${vCompTotal.toFixed(2)}V = <strong>${vDrop.toFixed(2)} V</strong></div>
+          <div>2. <strong>Lei de Ohm (Resistência):</strong> R = ΔV / I = ${vDrop.toFixed(2)}V / ${iAmps.toFixed(4)}A = <strong>${formatOhms(rExact)}</strong> (E12: <strong>${formatOhms(rSafe)}</strong>)</div>
+          <div>3. <strong>Potência dissipada:</strong> P<sub>R</sub> = ΔV × I<sub>real</sub> = ${vDrop.toFixed(2)}V × ${(iRealMa / 1000).toFixed(4)}A = <strong>${formatPower(pRes)}</strong> (com margem 2×: <strong>${powerInfo.label}</strong>)</div>
+        `;
+      } else {
+        stepsHtml = `<div>Ajuste a tensão da fonte (V<sub>cc</sub>) para um valor maior que <strong>${vCompTotal.toFixed(2)} V</strong> para visualizar o cálculo passo a passo.</div>`;
+      }
+      el.ohmStepsContainer.innerHTML = stepsHtml;
+
+      // Dicas Práticas
+      el.tipComponentTitle.textContent = displayName + (qty > 1 ? ` (×${qty} em série)` : '');
+      el.tipCategoryBadge.textContent = comp.category;
+      el.tipHowToUse.textContent = comp.howToUse;
+      el.tipWhereToUse.textContent = comp.whereToUse;
+      el.tipRecommendation.textContent = comp.recommendation;
+
+      el.dynamicPowerNote.innerHTML = vDrop > 0
+        ? `⚡ <strong>Nota dinâmica para ${vcc.toFixed(1)}V:</strong> O resistor de <strong>${formatOhms(rSafe)}</strong> vai dissipar <strong>${formatPower(pRes)}</strong>. ${powerInfo.severe ? 'Recomenda-se vivamente regulador DC-DC em vez de resistor.' : `Um resistor comercial de <strong>${powerInfo.label}</strong> trabalha com folga térmica segura.`}`
+        : `⚡ <strong>Nota dinâmica:</strong> Altere a tensão da fonte ou quantidade em série para obter recomendação de potência.`;
+
+      // Guardar resumo para copiar
+      state.lastSummaryText = [
+        `=== Calculadora de Resistência e Guia Eletrônico ===`,
+        `Componente: ${displayName}${qty > 1 ? ` (x${qty} em série)` : ''}`,
+        `Tensão da Fonte (Vcc): ${vcc.toFixed(1)} V | Tensão do Componente: ${vCompTotal.toFixed(2)} V`,
+        `Corrente Nominal: ${formatCurrent(iNomMa)}`,
+        `Resistência Exata: ${vDrop > 0 ? formatOhms(rExact) : '—'}`,
+        `Resistor Comercial E12: ${vDrop > 0 ? formatOhms(rSafe) : '—'} (I real ≈ ${formatCurrent(iRealMa)})`,
+        `Código de Cores (4 faixas): ${bands.map(b => b.name).join(' | ')}`,
+        `Potência Dissipada: ${formatPower(pRes)} → Recomendado: ${powerInfo.label}`,
+        `Recomendação: ${comp.recommendation}`
+      ].join('\n');
+    }
+
+    // Renderizar Tabela Completa
+    function renderTable() {
+      const search = el.tableSearch.value.trim().toLowerCase();
+      const cat = el.tableCategoryFilter.value;
+      const sort = el.tableSortSelect.value;
+
+      let list = COMPONENTS_DB.filter(c => c.id !== 'custom').filter(c => {
+        const matchCat = cat === 'Todas' || c.category === cat;
+        const matchSearch = !search || c.name.toLowerCase().includes(search) || c.category.toLowerCase().includes(search);
+        return matchCat && matchSearch;
+      });
+
+      if (sort === 'voltageAsc') list.sort((a, b) => a.voltage - b.voltage);
+      if (sort === 'voltageDesc') list.sort((a, b) => b.voltage - a.voltage);
+      if (sort === 'currentAsc') list.sort((a, b) => a.currentMa - b.currentMa);
+      if (sort === 'currentDesc') list.sort((a, b) => b.currentMa - a.currentMa);
+
+      el.tableCountBadge.textContent = `${list.length} componentes`;
+      el.componentsTableBody.innerHTML = list.map(c => {
+        const approxW = c.voltage * (c.currentMa / 1000);
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+            <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">${c.name}</td>
+            <td class="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">${c.category}</td>
+            <td class="px-4 py-3 text-right font-mono font-bold text-[#F59E0B]">${c.voltage.toFixed(1)} V</td>
+            <td class="px-4 py-3 text-right font-mono font-bold text-[#059669]">${formatCurrent(c.currentMa)}</td>
+            <td class="px-4 py-3 font-mono text-xs text-slate-600 dark:text-slate-300">${c.currentRange}</td>
+            <td class="px-4 py-3 text-right font-mono text-xs text-slate-600 dark:text-slate-300">${formatPower(approxW)}</td>
+            <td class="px-4 py-3 text-center">
+              <button type="button" data-load-id="${c.id}" class="load-comp-btn px-3 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer">
+                Calcular
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.load-comp-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedId = btn.dataset.loadId;
+          state.manualEdit = false;
+          el.manualEditToggle.checked = false;
+          el.quickSearch.value = '';
+          el.categoryFilter.value = 'Todas';
+          populateComponentSelect();
+          el.componentSelect.value = state.selectedId;
+          switchTab('calc');
+          calculateAndRender();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    // Troca de Separadores
+    function switchTab(tab) {
+      const isCalc = tab === 'calc';
+      el.viewCalculator.classList.toggle('hidden', !isCalc);
+      el.viewTable.classList.toggle('hidden', isCalc);
+      el.tabCalcBtn.className = isCalc
+        ? 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap bg-[#1D4ED8] text-white shadow-sm cursor-pointer'
+        : 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer';
+      el.tabTableBtn.className = !isCalc
+        ? 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap bg-[#1D4ED8] text-white shadow-sm cursor-pointer'
+        : 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer';
+    }
+
+    // Eventos
+    el.themeToggle.addEventListener('click', () => {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      el.themeIcon.textContent = isDark ? '☀️' : '🌙';
+      el.themeText.textContent = isDark ? 'Modo Claro' : 'Modo Escuro';
+      calculateAndRender();
+    });
+
+    el.tabCalcBtn.addEventListener('click', () => switchTab('calc'));
+    el.tabTableBtn.addEventListener('click', () => { switchTab('table'); renderTable(); });
+
+    el.quickSearch.addEventListener('input', () => { populateComponentSelect(); calculateAndRender(); });
+    el.categoryFilter.addEventListener('change', () => { populateComponentSelect(); calculateAndRender(); });
+    el.componentSelect.addEventListener('change', () => {
+      state.selectedId = el.componentSelect.value;
+      const comp = getCurrentComponent();
+      if (state.manualEdit || comp.id === 'custom') {
+        el.customVInput.value = comp.voltage;
+        el.customIInput.value = comp.currentMa;
+        el.customUnitSelect.value = 'mA';
+      }
+      calculateAndRender();
+    });
+
+    el.manualEditToggle.addEventListener('change', () => {
+      state.manualEdit = el.manualEditToggle.checked;
+      const comp = getCurrentComponent();
+      if (state.manualEdit) {
+        el.customVInput.value = comp.voltage;
+        el.customIInput.value = comp.currentMa;
+        el.customUnitSelect.value = 'mA';
+      }
+      calculateAndRender();
+    });
+
+    [el.customNameInput, el.customVInput, el.customIInput, el.customUnitSelect].forEach(inp => {
+      inp.addEventListener('input', calculateAndRender);
+      inp.addEventListener('change', calculateAndRender);
+    });
+
+    el.qtyMinusBtn.addEventListener('click', () => {
+      el.qtySeriesInput.value = Math.max(1, parseInt(el.qtySeriesInput.value || '1', 10) - 1);
+      calculateAndRender();
+    });
+    el.qtyPlusBtn.addEventListener('click', () => {
+      el.qtySeriesInput.value = Math.min(10, parseInt(el.qtySeriesInput.value || '1', 10) + 1);
+      calculateAndRender();
+    });
+    el.qtySeriesInput.addEventListener('input', calculateAndRender);
+
+    el.vccSlider.addEventListener('input', () => { el.vccInput.value = el.vccSlider.value; calculateAndRender(); });
+    el.vccInput.addEventListener('input', () => { el.vccSlider.value = el.vccInput.value; calculateAndRender(); });
+    document.querySelectorAll('.vcc-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        el.vccInput.value = btn.dataset.vcc;
+        el.vccSlider.value = btn.dataset.vcc;
+        calculateAndRender();
+      });
+    });
+
+    el.tableSearch.addEventListener('input', renderTable);
+    el.tableCategoryFilter.addEventListener('change', renderTable);
+    el.tableSortSelect.addEventListener('change', renderTable);
+
+    // Copiar resumo compatível com iframe (document.execCommand)
+    el.copySummaryBtn.addEventListener('click', () => {
+      const ta = document.createElement('textarea');
+      ta.value = state.lastSummaryText;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        el.copyBtnIcon.textContent = '✅';
+        el.copyBtnText.textContent = 'Copiado!';
+        setTimeout(() => {
+          el.copyBtnIcon.textContent = '📋';
+          el.copyBtnText.textContent = 'Copiar Resumo do Cálculo';
+        }, 2000);
+      } catch (err) {
+        el.copyBtnText.textContent = 'Erro ao copiar';
+      }
+      document.body.removeChild(ta);
+    });
+
+    // Arranque inicial
+    populateCategories();
+    populateComponentSelect();
+    calculateAndRender();
+  </script>
+</body>
+</html>
