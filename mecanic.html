@@ -222,10 +222,25 @@
                 <a href="#soldadura" class="nav-link">Soldadura Profissional</a>
                 <a href="#calculadora" class="nav-link">Ferramentas de Cálculo</a>
                 <a href="#LabCad" class="nav-link">Cálculo de Caldeiraria</a>
+                <button type="button" class="nav-link border-0 bg-transparent cursor-pointer" id="fabrication-simulator-toggle" aria-expanded="false" aria-controls="fabrication-simulator" onclick="toggleFabricationSimulator()">Simulador de Fabricação</button>
             </nav>
 
         </div>
     </header>
+
+    <section id="fabrication-simulator" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 scroll-mt-24" aria-labelledby="fabrication-simulator-title" hidden>
+        <div class="section-header">
+            <h2 id="fabrication-simulator-title" class="text-2xl font-bold text-slate-900">Simulador de Fabricação</h2>
+            <p class="text-slate-600 text-sm">Desenhe, simule a fabricação em 3D e consulte o plano de materiais.</p>
+        </div>
+        <iframe
+            src="EdTECH%20ANGOLA%20-%20Simulador%20de%20Fabrica%C3%A7%C3%A3o.html"
+            title="Simulador de Fabricação EdTECH ANGOLA"
+            class="w-full rounded-xl border border-slate-200 bg-slate-900 shadow-sm"
+            style="height: min(80vh, 900px); min-height: 500px;"
+            loading="lazy"
+        ></iframe>
+    </section>
 
     <!-- HERO SECTION -->
     <section class="hero-banner py-12 md:py-16 px-4">
@@ -720,6 +735,19 @@
                 </svg>`
             }
         };
+
+        function toggleFabricationSimulator() {
+            const section = document.getElementById('fabrication-simulator');
+            const button = document.getElementById('fabrication-simulator-toggle');
+            const isOpening = section.hidden;
+
+            section.hidden = !isOpening;
+            button.setAttribute('aria-expanded', String(isOpening));
+
+            if (isOpening) {
+                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
 
         function switchViewer(key, btnEl) {
             const data = components[key];
