@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EdTECH ANGOLA | Simulador de Fabricação e Corte 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js for 3D Simulation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- jsPDF for PDF Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #e2e8f0;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .step-badge.active {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+            border-color: #34d399;
+        }
+        canvas {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Navbar / Cabeçalho EdTECH ANGOLA -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-blue-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-cubes text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-extrabold tracking-tight text-white flex items-center gap-1.5">
+                        EdTECH <span class="text-emerald-400">ANGOLA</span>
+                    </h1>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest font-semibold -mt-1">Simulador de Fabricação</p>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="hidden md:flex items-center space-x-1 bg-slate-800/60 p-1 rounded-xl border border-slate-700/50">
+                <button onclick="switchTab('sketch')" id="nav-sketch" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium text-white bg-slate-700 transition">
+                    <i class="fa-solid fa-pen-ruler mr-1.5 text-emerald-400"></i> Desenho / Medidas
+                </button>
+                <button onclick="switchTab('simulator')" id="nav-simulator" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition">
+                    <i class="fa-solid fa-cube mr-1.5 text-blue-400"></i> Simulador 3D (7 Passos)
+                </button>
+                <button onclick="switchTab('plan')" id="nav-plan" class="nav-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition">
+                    <i class="fa-solid fa-clipboard-list mr-1.5 text-amber-400"></i> Plano & Materiais
+                </button>
+            </nav>
+
+            <!-- Export Dropdown / Actions -->
+            <div class="flex items-center space-x-2">
+                <a href="https://santarosacorp.github.io/EdTECH-ANGOLA/" target="_blank" rel="noopener noreferrer" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg transition shadow-md flex items-center gap-1.5" title="Voltar ao site principal EdTECH ANGOLA">
+                    <i class="fa-solid fa-arrow-left text-emerald-400"></i> <span class="hidden sm:inline">Voltar ao Site</span>
+                </a>
+                <button onclick="exportPDF()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg transition shadow-md flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-pdf"></i> <span class="hidden sm:inline">PDF</span>
+                </button>
+                <button onclick="recordVideo()" id="btn-record" class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-lg transition shadow-md flex items-center gap-1.5">
+                    <i class="fa-solid fa-video"></i> <span class="hidden sm:inline">Vídeo</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Custom Notification Toast (Replaces alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+        <div class="bg-slate-800 border border-emerald-500/50 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+            <span id="toast-msg" class="text-sm font-medium">Notificação</span>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- TAB 1: DESENHO A MÃO LIVRE & MEDIDAS -->
+        <section id="tab-sketch" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Column: Freehand Canvas with Auto-Straighten -->
+                <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i>
+                                Desenho à Mão Livre Inteligente
+                            </h2>
+                            <p class="text-xs text-slate-400">Desenhe o esboço. O sistema realinha automaticamente as linhas (0°, 90°, 45°).</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="clearSketch()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 rounded-lg border border-slate-700 transition">
+                                <i class="fa-solid fa-trash-can mr-1"></i> Limpar
+                            </button>
+                            <button onclick="autoStructureDrawing()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white rounded-lg transition shadow">
+                                <i class="fa-solid fa-bolt mr-1"></i> Estruturar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Canvas Container -->
+                    <div class="relative w-full h-72 sm:h-96 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                        <!-- Blueprint Grid Background -->
+                        <div class="absolute inset-0 pointer-events-none opacity-20" style="background-image: radial-gradient(#38bdf8 1px, transparent 1px); background-size: 20px 20px;"></div>
+                        <canvas id="sketchCanvas" class="w-full h-full cursor-crosshair relative z-10"></canvas>
+                        <div id="sketch-status" class="absolute bottom-2 left-3 z-20 text-[11px] bg-slate-900/80 text-emerald-400 px-2 py-1 rounded border border-emerald-500/30">
+                            Modo: Auto-Alinhamento Ativo (Snap 90°)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Dimensions & Project Presets -->
+                <div class="lg:col-span-5 space-y-5">
+                    <!-- Presets Card -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-layer-group text-blue-400"></i> Modelos de Estruturas
+                            </h3>
+                            <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-emerald-400 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-upload"></i> Upload Projeto
+                                <input type="file" id="project-upload" accept=".json,.csv" onchange="handleProjectUpload(event)" class="hidden">
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-2">
+                            <button onclick="selectPreset('workshop')" class="w-full text-left p-3 rounded-xl bg-gradient-to-r from-blue-900/40 to-emerald-900/30 border border-blue-500/40 hover:border-emerald-400 transition group">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-xs sm:text-sm text-white group-hover:text-emerald-300 transition">Estação de Oficina (Modelo do Vídeo)</span>
+                                    <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-semibold">6 Barras</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Mesa central + painel perfurado + 2 torres (4 níveis).</p>
+                            </button>
+
+                            <button onclick="selectPreset('rack')" class="w-full text-left p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-400 transition group">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-xs sm:text-sm text-white group-hover:text-emerald-300 transition">Estante Industrial (4 Níveis)</span>
+                                    <span class="text-[10px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full font-semibold">3 Barras</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">120 x 180 x 50 cm para armazenamento pesado.</p>
+                            </button>
+
+                            <button onclick="selectPreset('desk')" class="w-full text-left p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-emerald-400 transition group">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-xs sm:text-sm text-white group-hover:text-emerald-300 transition">Bancada de Trabalho Simples</span>
+                                    <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-semibold">2 Barras</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">150 x 90 x 70 cm com travessa inferior de reforço.</p>
+                            </button>
+
+                            <button onclick="selectPreset('custom')" class="w-full text-left p-3 rounded-xl bg-slate-950 border border-dashed border-emerald-500/50 hover:border-emerald-400 transition group">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-xs sm:text-sm text-emerald-400 group-hover:text-emerald-300 transition"><i class="fa-solid fa-pen-nib mr-1"></i> Criação Livre (Do Seu Desenho)</span>
+                                    <span class="text-[10px] bg-emerald-500/10 text-emerald-300 px-2 py-0.5 rounded-full font-semibold">Auto-Cálculo</span>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Calcula cortes e barras a partir das linhas desenhadas e medidas.</p>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Dimensions Form -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-ruler-combined text-amber-400"></i> Dimensões do Projeto (cm)
+                        </h3>
+
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Largura (cm)</label>
+                                <input id="in-width" type="number" value="213" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Altura (cm)</label>
+                                <input id="in-height" type="number" value="183" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Profund. (cm)</label>
+                                <input id="in-depth" type="number" value="61" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Perfil Quadrado (mm)</label>
+                                <select id="in-profile" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                                    <option value="40x40x2" selected>40 x 40 x 2 mm</option>
+                                    <option value="30x30x1.5">30 x 30 x 1.5 mm</option>
+                                    <option value="50x50x2">50 x 50 x 2 mm</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Comprimento Barra</label>
+                                <select id="in-barlen" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                                    <option value="600" selected>6 Metros (600 cm)</option>
+                                    <option value="300">3 Metros (300 cm)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button onclick="generatePlanAndSimulate()" class="w-full bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-500 hover:to-blue-500 text-white font-bold py-2.5 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> Gerar Plano & Simular em 3D
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: SIMULADOR 3D (7 PASSOS IGUAL AO VÍDEO) -->
+        <section id="tab-simulator" class="hidden space-y-5">
+            <!-- Step Bar -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center space-x-1.5 sm:space-x-2 overflow-x-auto pb-1">
+                    <span class="text-xs font-semibold text-slate-400 mr-1 hidden sm:inline">PASSOS:</span>
+                    <button onclick="setSimStep(1)" class="step-badge active w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-slate-700 font-bold text-xs sm:text-sm transition" data-step="1">1</button>
+                    <button onclick="setSimStep(2)" class="step-badge w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 border border-slate-700 font-bold text-xs sm:text-sm text-slate-300 transition" data-step="2">2</button>
+                    <button onclick="setSimStep(3)" class="step-badge w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 border border-slate-700 font-bold text-xs sm:text-sm text-slate-300 transition" data-step="3">3</button>
+                    <button onclick="setSimStep(4)" class="step-badge w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 border border-slate-700 font-bold text-xs sm:text-sm text-slate-300 transition" data-step="4">4</button>
+                    <button onclick="setSimStep(5)" class="step-badge w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 border border-slate-700 font-bold text-xs sm:text-sm text-slate-300 transition" data-step="5">5</button>
+                    <button onclick="setSimStep(6)" class="step-badge w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 border border-slate-700 font-bold text-xs sm:text-sm text-slate-300 transition" data-step="6">6</button>
+                    <button onclick="setSimStep(7)" class="step-badge w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 border border-slate-700 font-bold text-xs sm:text-sm text-slate-300 transition" data-step="7">7</button>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    <button onclick="playAutoSimulation()" id="btn-autoplay" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-play"></i> Simular Tudo
+                    </button>
+                    <button onclick="switchTab('plan')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-semibold rounded-lg border border-slate-700 transition">
+                        Ver Lista de Cortes
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3D Viewport + Step Description -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-8 bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden relative h-80 sm:h-[460px]">
+                    <div id="three-container" class="w-full h-full"></div>
+                    <!-- HUD Overlay -->
+                    <div class="absolute top-3 left-3 bg-slate-900/80 backdrop-blur px-3 py-2 rounded-xl border border-slate-700/80 pointer-events-none">
+                        <div id="hud-step-label" class="text-[11px] uppercase tracking-wider font-bold text-emerald-400">Passo 1 de 7</div>
+                        <div id="hud-step-title" class="text-sm font-bold text-white">Tamanho Geral da Estrutura</div>
+                    </div>
+                    <div class="absolute bottom-3 right-3 text-[11px] bg-slate-900/70 text-slate-300 px-2.5 py-1 rounded-lg pointer-events-none">
+                        <i class="fa-solid fa-hand-pointer mr-1"></i> Arraste para rodar o 3D
+                    </div>
+                </div>
+
+                <!-- Step Explanation Card -->
+                <div class="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-full">
+                            <i class="fa-solid fa-screwdriver-wrench"></i> Instruções de Montagem
+                        </div>
+                        <h3 id="step-panel-title" class="text-lg font-extrabold text-white">1. Tamanho Geral da Estrutura</h3>
+                        <p id="step-panel-desc" class="text-sm text-slate-300 leading-relaxed">
+                            A estação possui 213 cm de largura, 183 cm de altura e 61 cm de profundidade. Todo o quadro é construído com 6 barras de perfil quadrado de 6 metros.
+                        </p>
+                        <div id="step-panel-metrics" class="bg-slate-950 rounded-xl p-3 border border-slate-800 space-y-1.5 text-xs">
+                            <div class="flex justify-between"><span class="text-slate-400">Largura Total:</span><span class="font-bold text-emerald-400">213 cm</span></div>
+                            <div class="flex justify-between"><span class="text-slate-400">Altura Total:</span><span class="font-bold text-emerald-400">183 cm</span></div>
+                            <div class="flex justify-between"><span class="text-slate-400">Profundidade:</span><span class="font-bold text-emerald-400">61 cm</span></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-4 border-t border-slate-800 mt-4">
+                        <button onclick="prevStep()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-lg transition">
+                            <i class="fa-solid fa-chevron-left mr-1"></i> Anterior
+                        </button>
+                        <button onclick="nextStep()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white rounded-lg transition">
+                            Próximo <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: PLANO DE FABRICAÇÃO, MATERIAIS E DOWNLOADS -->
+        <section id="tab-plan" class="hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Lista de Cortes -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-scissors text-emerald-400"></i> Lista de Cortes (Perfil 40x40x2 mm)
+                        </h3>
+                        <button onclick="exportCSV()" class="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+                            <i class="fa-solid fa-file-csv mr-1"></i> CSV
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left text-slate-300">
+                            <thead class="text-xs text-slate-400 uppercase bg-slate-950 border-b border-slate-800">
+                                <tr>
+                                    <th class="px-3 py-2.5">Peça</th>
+                                    <th class="px-3 py-2.5">Qtd</th>
+                                    <th class="px-3 py-2.5">Medida</th>
+                                    <th class="px-3 py-2.5">Função</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cut-list-body" class="divide-y divide-slate-800/70">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Materiais & Recomendações -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-helmet-safety text-amber-400"></i> Materiais & Recomendações Técnicas
+                        </h3>
+                        <ul class="space-y-2.5 text-sm text-slate-300">
+                            <li class="flex items-start gap-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                                <i class="fa-solid fa-check-circle text-emerald-400 mt-0.5"></i>
+                                <div><strong class="text-white">Estrutura Metálica:</strong> 6 Barras de 6m de tubo quadrado 40x40x2 mm (aproveitamento > 94%).</div>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                                <i class="fa-solid fa-check-circle text-emerald-400 mt-0.5"></i>
+                                <div><strong class="text-white">Verificação de Esquadro:</strong> Meça as diagonais das torres (devem dar exatamente 193 cm).</div>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                                <i class="fa-solid fa-check-circle text-emerald-400 mt-0.5"></i>
+                                <div><strong class="text-white">Soldadura & Acabamento:</strong> Eletrodo E6013 2.5mm ou MIG. Aplicar primário anticorrosivo e esmalte sintético azul.</div>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                                <i class="fa-solid fa-check-circle text-emerald-400 mt-0.5"></i>
+                                <div><strong class="text-white">Prateleiras e Tampo:</strong> Compensado Naval ou MDF 18mm + Painel perfurado (Pegboard).</div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-slate-800 flex flex-wrap gap-2">
+                        <button onclick="exportPDF()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-lg transition">
+                            <i class="fa-solid fa-file-pdf mr-1"></i> Baixar Plano PDF
+                        </button>
+                        <button onclick="exportJSON()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold py-2.5 rounded-lg border border-slate-700 transition">
+                            <i class="fa-solid fa-code mr-1"></i> Exportar JSON
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 border-t border-slate-900 py-4 text-center text-xs text-slate-500">
+        &copy; 2026 <span class="text-slate-300 font-semibold">EdTECH ANGOLA</span> — Tecnologia Educacional e Engenharia Prática.
+    </footer>
+
+    <script>
+        // --- GLOBAL STATE ---
+        let currentStep = 1;
+        let autoPlayTimer = null;
+        let project = {
+            name: "Estação de Oficina (Modelo do Vídeo)",
+            width: 213,
+            height: 183,
+            depth: 61,
+            profile: "40x40x2",
+            barLen: 600,
+            cuts: [
+                { part: "Postes Verticais", qty: 8, len: 183, role: "Colunas das 2 torres" },
+                { part: "Travessas Longitudinais", qty: 20, len: 53, role: "Profundidade dos níveis" },
+                { part: "Travessas Curtas", qty: 20, len: 22.5, role: "Largura das torres (30.5 cm ext.)" },
+                { part: "Longarinas Centrais", qty: 3, len: 152, role: "Suporte mesa e painel superior" }
+            ]
+        };
+
+        const stepData = [
+            { title: "1. Tamanho Geral da Estrutura", desc: "A estação possui 213 cm de largura, 183 cm de altura e 61 cm de profundidade. Todo o quadro é construído com 6 barras de perfil quadrado de 6 metros.", metrics: ["Largura Total: 213 cm", "Altura Total: 183 cm", "Profundidade: 61 cm"] },
+            { title: "2. Corte dos Perfis (40x40x2 mm)", desc: "Realize os cortes precisos: 8 postes de 183 cm, 20 travessas de 53 cm, 20 travessas de 22.5 cm e 3 longarinas de 152 cm.", metrics: ["8x 183 cm", "20x 53 cm", "20x 22.5 cm", "3x 152 cm"] },
+            { title: "3. Montagem das Duas Torres", desc: "Monte duas torres laterais de 30.5 x 61 cm usando 4 postes em cada uma. Solde o quadro superior e os 4 níveis de prateleiras. Confirme o esquadro (diagonal = 193 cm).", metrics: ["Torres: 30.5 x 61 cm", "Diagonal: 193 cm (Esquadro OK)"] },
+            { title: "4. Definição dos Níveis", desc: "Posicione os níveis das prateleiras a partir do chão em: 18 cm, 54.5 cm, 91 cm (altura ideal da mesa) e 122 cm.", metrics: ["Nível 1: 18 cm", "Nível 2: 54.5 cm", "Mesa: 91 cm", "Superior: 122 cm"] },
+            { title: "5. União com Longarinas Centrais", desc: "Solde as 3 longarinas de 152 cm unindo as duas torres laterais (duas na altura da mesa de 91 cm e uma na barra superior).", metrics: ["3x Longarinas: 152 cm", "Espaço Livre Mesa: 152 cm"] },
+            { title: "6. Painel Perfurado e Tampo", desc: "Instale o tampo de madeira naval/MDF de 18mm na mesa e nas prateleiras das torres. Fixe o painel perfurado (pegboard) ao fundo.", metrics: ["Tampo: 152 x 61 cm", "Prateleiras: 8x unidades"] },
+            { title: "7. Pintura e Acabamento Final", desc: "Limpe as soldas com disco flap, aplique primário anticorrosivo e finalize com pintura esmalte azul industrial.", metrics: ["Status: Pronto para Uso", "Aproveitamento: >94%"] }
+        ];
+
+        // --- UI HELPERS ---
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            const icon = document.getElementById('toast-icon');
+            toastMsg.textContent = msg;
+            icon.className = isError ? 'fa-solid fa-triangle-exclamation text-amber-400 text-lg' : 'fa-solid fa-circle-check text-emerald-400 text-lg';
+            toast.classList.remove('hidden', 'translate-y-4', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 3000);
+        }
+
+        function switchTab(tabName) {
+            ['sketch', 'simulator', 'plan'].forEach(t => {
+                document.getElementById('tab-' + t).classList.add('hidden');
+                const btn = document.getElementById('nav-' + t);
+                btn.classList.remove('bg-slate-700', 'text-white');
+                btn.classList.add('text-slate-300');
+            });
+            document.getElementById('tab-' + tabName).classList.remove('hidden');
+            const activeBtn = document.getElementById('nav-' + tabName);
+            activeBtn.classList.add('bg-slate-700', 'text-white');
+            activeBtn.classList.remove('text-slate-300');
+
+            if (tabName === 'simulator') {
+                setTimeout(resizeThree, 100);
+            }
+            if (tabName === 'plan') {
+                renderCutList();
+            }
+        }
+
+        function loadVideoPreset() {
+            selectPreset('workshop');
+        }
+
+        function selectPreset(type) {
+            if (type === 'workshop') {
+                project = {
+                    type: 'workshop',
+                    name: "Estação de Oficina (Modelo do Vídeo)",
+                    width: 213, height: 183, depth: 61, profile: "40x40x2", barLen: 600,
+                    cuts: [
+                        { part: "Postes Verticais", qty: 8, len: 183, role: "Colunas das 2 torres" },
+                        { part: "Travessas Longitudinais", qty: 20, len: 53, role: "Profundidade dos níveis" },
+                        { part: "Travessas Curtas", qty: 20, len: 22.5, role: "Largura das torres (30.5 cm ext.)" },
+                        { part: "Longarinas Centrais", qty: 3, len: 152, role: "Suporte mesa e painel superior" }
+                    ]
+                };
+            } else if (type === 'rack') {
+                project = {
+                    type: 'rack',
+                    name: "Estante Industrial (4 Níveis)",
+                    width: 120, height: 180, depth: 50, profile: "40x40x2", barLen: 600,
+                    cuts: [
+                        { part: "Postes Verticais", qty: 4, len: 180, role: "Colunas principais" },
+                        { part: "Longarinas Frontais/Traseiras", qty: 8, len: 112, role: "Apoio das 4 prateleiras" },
+                        { part: "Travessas Laterais", qty: 8, len: 42, role: "Profundidade dos níveis" }
+                    ]
+                };
+            } else if (type === 'desk') {
+                project = {
+                    type: 'desk',
+                    name: "Bancada de Trabalho Simples",
+                    width: 150, height: 90, depth: 70, profile: "40x40x2", barLen: 600,
+                    cuts: [
+                        { part: "Pés Verticais", qty: 4, len: 90, role: "Suporte da bancada" },
+                        { part: "Longarinas", qty: 3, len: 142, role: "Quadro superior e reforço inferior" },
+                        { part: "Travessas Laterais", qty: 4, len: 62, role: "Fechamento lateral" }
+                    ]
+                };
+            } else if (type === 'custom') {
+                project.type = 'custom';
+                project.name = "Estrutura Livre Personalizada";
+                showToast("Modo Criação Livre ativo: desenhe no quadro e ajuste as medidas.");
+                return;
+            }
+            document.getElementById('in-width').value = project.width;
+            document.getElementById('in-height').value = project.height;
+            document.getElementById('in-depth').value = project.depth;
+            renderCutList();
+            build3DModel(currentStep);
+            showToast(`Modelo carregado: ${project.name}`);
+        }
+
+        function handleProjectUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const content = e.target.result;
+                    if (file.name.endsWith('.json')) {
+                        const data = JSON.parse(content);
+                        project.name = data.name || file.name.replace('.json', '');
+                        project.width = parseFloat(data.width) || 200;
+                        project.height = parseFloat(data.height) || 180;
+                        project.depth = parseFloat(data.depth) || 60;
+                        project.profile = data.profile || "40x40x2";
+                        project.barLen = parseFloat(data.barLen) || 600;
+                        project.cuts = Array.isArray(data.cuts) ? data.cuts : project.cuts;
+                        project.type = data.type || 'workshop';
+                    } else if (file.name.endsWith('.csv')) {
+                        const lines = content.split(/\r?\n/).filter(l => l.trim().length > 0);
+                        const parsedCuts = [];
+                        for (let i = 1; i < lines.length; i++) {
+                            const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                            if (cols.length >= 3) {
+                                parsedCuts.push({
+                                    part: cols[0],
+                                    qty: parseInt(cols[1]) || 1,
+                                    len: parseFloat(cols[2]) || 100,
+                                    role: cols[3] || "Peça importada"
+                                });
+                            }
+                        }
+                        if (parsedCuts.length > 0) {
+                            project.name = file.name.replace('.csv', '');
+                            project.cuts = parsedCuts;
+                            project.type = 'custom';
+                        }
+                    }
+                    document.getElementById('in-width').value = project.width;
+                    document.getElementById('in-height').value = project.height;
+                    document.getElementById('in-depth').value = project.depth;
+                    renderCutList();
+                    switchTab('simulator');
+                    setSimStep(1);
+                    build3DModel(1);
+                    showToast(`Projeto "${project.name}" carregado e executado!`);
+                } catch (err) {
+                    showToast("Erro ao ler o ficheiro. Use um JSON ou CSV válido.", true);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function generatePlanAndSimulate() {
+            project.width = parseFloat(document.getElementById('in-width').value) || 213;
+            project.height = parseFloat(document.getElementById('in-height').value) || 183;
+            project.depth = parseFloat(document.getElementById('in-depth').value) || 61;
+            project.profile = document.getElementById('in-profile').value;
+            project.barLen = parseFloat(document.getElementById('in-barlen').value) || 600;
+
+            // If user drew freehand lines in custom mode, calculate cuts dynamically
+            if (project.type === 'custom' && strokes.length > 0) {
+                const maxDim = Math.max(sketchCanvas.width, sketchCanvas.height);
+                const scale = project.width / (maxDim * 0.7);
+                const grouped = {};
+                strokes.forEach((s, idx) => {
+                    const distPx = Math.hypot(s.end.x - s.start.x, s.end.y - s.start.y);
+                    const lenCm = Math.max(10, Math.round(distPx * scale));
+                    const isHoriz = Math.abs(s.end.y - s.start.y) < 10;
+                    const key = `${isHoriz ? 'Horizontal' : 'Vertical'}_${lenCm}`;
+                    if (!grouped[key]) grouped[key] = { part: isHoriz ? 'Travessa / Longarina' : 'Poste / Coluna', qty: 0, len: lenCm, role: 'Gerado do desenho livre' };
+                    grouped[key].qty++;
+                });
+                project.cuts = Object.values(grouped);
+            }
+
+            renderCutList();
+            switchTab('simulator');
+            setSimStep(1);
+            build3DModel(1);
+            showToast("Plano gerado com sucesso! Use os passos 1 a 7 para simular.");
+        }
+
+        function renderCutList() {
+            const tbody = document.getElementById('cut-list-body');
+            tbody.innerHTML = project.cuts.map(c => `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="px-3 py-2.5 font-medium text-white">${c.part}</td>
+                    <td class="px-3 py-2.5 text-emerald-400 font-bold">${c.qty}x</td>
+                    <td class="px-3 py-2.5 font-mono text-amber-300">${c.len} cm</td>
+                    <td class="px-3 py-2.5 text-xs text-slate-400">${c.role}</td>
+                </tr>
+            `).join('');
+        }
+
+        // --- FREEHAND SKETCH CANVAS WITH AUTO-STRAIGHTENING (SNAP 0°, 90°, 45°) ---
+        const sketchCanvas = document.getElementById('sketchCanvas');
+        const sCtx = sketchCanvas.getContext('2d');
+        let isDrawing = false;
+        let currentStroke = [];
+        let strokes = [];
+
+        function initSketchCanvas() {
+            const rect = sketchCanvas.parentElement.getBoundingClientRect();
+            sketchCanvas.width = rect.width;
+            sketchCanvas.height = rect.height;
+            redrawSketch();
+        }
+
+        function getPos(e) {
+            const rect = sketchCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function startDraw(e) {
+            isDrawing = true;
+            currentStroke = [getPos(e)];
+        }
+        function moveDraw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            currentStroke.push(getPos(e));
+            redrawSketch();
+            // Draw raw active stroke
+            sCtx.beginPath();
+            sCtx.strokeStyle = '#38bdf8';
+            sCtx.lineWidth = 2.5;
+            sCtx.moveTo(currentStroke[0].x, currentStroke[0].y);
+            currentStroke.forEach(p => sCtx.lineTo(p.x, p.y));
+            sCtx.stroke();
+        }
+        function endDraw() {
+            if (!isDrawing) return;
+            isDrawing = false;
+            if (currentStroke.length > 2) {
+                const start = currentStroke[0];
+                const end = currentStroke[currentStroke.length - 1];
+                // Auto-straighten & orthogonal snap logic
+                let dx = end.x - start.x;
+                let dy = end.y - start.y;
+                const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+                let snappedEnd = { ...end };
+
+                if (Math.abs(angle) < 15 || Math.abs(angle) > 165) {
+                    snappedEnd.y = start.y; // Snap horizontal
+                } else if (Math.abs(Math.abs(angle) - 90) < 15) {
+                    snappedEnd.x = start.x; // Snap vertical
+                }
+
+                strokes.push({ start, end: snappedEnd });
+            }
+            currentStroke = [];
+            redrawSketch();
+        }
+
+        function redrawSketch() {
+            sCtx.clearRect(0, 0, sketchCanvas.width, sketchCanvas.height);
+            sCtx.strokeStyle = '#10b981';
+            sCtx.lineWidth = 3;
+            sCtx.lineCap = 'round';
+            strokes.forEach(s => {
+                sCtx.beginPath();
+                sCtx.moveTo(s.start.x, s.start.y);
+                sCtx.lineTo(s.end.x, s.end.y);
+                sCtx.stroke();
+                // Endpoints dots
+                sCtx.fillStyle = '#34d399';
+                sCtx.beginPath();
+                sCtx.arc(s.start.x, s.start.y, 4, 0, Math.PI * 2);
+                sCtx.arc(s.end.x, s.end.y, 4, 0, Math.PI * 2);
+                sCtx.fill();
+            });
+        }
+
+        function clearSketch() {
+            strokes = [];
+            redrawSketch();
+            showToast("Quadro de desenho limpo.");
+        }
+
+        function autoStructureDrawing() {
+            if (strokes.length === 0) {
+                // Draw default structured blueprint silhouette
+                const w = sketchCanvas.width;
+                const h = sketchCanvas.height;
+                const cx = w / 2, cy = h / 2;
+                const bw = Math.min(w * 0.65, 360), bh = Math.min(h * 0.65, 220);
+                const x0 = cx - bw / 2, y0 = cy - bh / 2;
+                strokes = [
+                    { start: {x: x0, y: y0}, end: {x: x0, y: y0 + bh} },
+                    { start: {x: x0 + 60, y: y0}, end: {x: x0 + 60, y: y0 + bh} },
+                    { start: {x: x0 + bw - 60, y: y0}, end: {x: x0 + bw - 60, y: y0 + bh} },
+                    { start: {x: x0 + bw, y: y0}, end: {x: x0 + bw, y: y0 + bh} },
+                    { start: {x: x0, y: y0 + bh * 0.55}, end: {x: x0 + bw, y: y0 + bh * 0.55} },
+                    { start: {x: x0, y: y0}, end: {x: x0 + 60, y: y0} },
+                    { start: {x: x0 + bw - 60, y: y0}, end: {x: x0 + bw, y: y0} }
+                ];
+                redrawSketch();
+                showToast("Estrutura automática da estação aplicada!");
+            } else {
+                redrawSketch();
+                showToast("Linhas realinhadas ortogonalmente com sucesso.");
+            }
+        }
+
+        sketchCanvas.addEventListener('mousedown', startDraw);
+        sketchCanvas.addEventListener('mousemove', moveDraw);
+        window.addEventListener('mouseup', endDraw);
+        sketchCanvas.addEventListener('touchstart', startDraw, { passive: false });
+        sketchCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+        sketchCanvas.addEventListener('touchend', endDraw);
+
+        // --- THREE.JS 3D SIMULATOR ---
+        let scene, camera, renderer, benchGroup;
+        let isDragging3D = false, prevMouse = { x: 0, y: 0 };
+
+        function initThree() {
+            const container = document.getElementById('three-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0b1120);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(3.2, 2.2, 4.0);
+            camera.lookAt(0, 0.9, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+
+            // Lights
+            const amb = new THREE.AmbientLight(0xffffff, 0.65);
+            scene.add(amb);
+            const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+            dir.position.set(5, 8, 5);
+            scene.add(dir);
+
+            // Floor Grid
+            const grid = new THREE.GridHelper(6, 12, 0x1e293b, 0x0f172a);
+            scene.add(grid);
+
+            benchGroup = new THREE.Group();
+            scene.add(benchGroup);
+
+            // Mouse rotation
+            container.addEventListener('mousedown', e => { isDragging3D = true; prevMouse = { x: e.clientX, y: e.clientY }; });
+            window.addEventListener('mouseup', () => isDragging3D = false);
+            container.addEventListener('mousemove', e => {
+                if (!isDragging3D) return;
+                const dx = e.clientX - prevMouse.x;
+                const dy = e.clientY - prevMouse.y;
+                benchGroup.rotation.y += dx * 0.01;
+                benchGroup.rotation.x = Math.max(-0.4, Math.min(0.4, benchGroup.rotation.x + dy * 0.005));
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+
+            build3DModel(1);
+            animateThree();
+        }
+
+        function resizeThree() {
+            const container = document.getElementById('three-container');
+            if (!container || !renderer) return;
+            const w = container.clientWidth, h = container.clientHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+
+        function addBox(w, h, d, x, y, z, color) {
+            const geo = new THREE.BoxGeometry(w, h, d);
+            const mat = new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.4 });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, y, z);
+            benchGroup.add(mesh);
+        }
+
+        function build3DModel(step) {
+            if (!benchGroup) return;
+            while (benchGroup.children.length > 0) {
+                benchGroup.remove(benchGroup.children[0]);
+            }
+
+            const steelColor = step >= 7 ? 0x2563eb : 0x94a3b8;
+            const woodColor = 0xd9a05b;
+            const t = 0.04; // tube thickness 40mm
+            const H = 1.83, D = 0.61, W = 2.13, tW = 0.305;
+
+            if (step === 2) {
+                // Step 2: Cut bars lying flat on ground
+                for (let i = 0; i < 8; i++) addBox(1.83, t, t, 0, t/2, -0.4 + i*0.07, 0x38bdf8);
+                for (let i = 0; i < 3; i++) addBox(1.52, t, t, 0, t/2, 0.35 + i*0.08, 0x10b981);
+                return;
+            }
+
+            // Left & Right Towers (Step >= 3 or 1)
+            const leftX = -W/2 + tW/2;
+            const rightX = W/2 - tW/2;
+            [leftX, rightX].forEach(cx => {
+                // 4 Vertical posts
+                addBox(t, H, t, cx - tW/2, H/2, -D/2, steelColor);
+                addBox(t, H, t, cx + tW/2, H/2, -D/2, steelColor);
+                addBox(t, H, t, cx - tW/2, H/2, D/2, steelColor);
+                addBox(t, H, t, cx + tW/2, H/2, D/2, steelColor);
+
+                // Levels
+                const levels = step >= 4 || step === 1 ? [0.18, 0.545, 0.91, 1.22, H] : [0.18, H];
+                levels.forEach(ly => {
+                    addBox(tW, t, t, cx, ly, -D/2, steelColor);
+                    addBox(tW, t, t, cx, ly, D/2, steelColor);
+                    addBox(t, t, D, cx - tW/2, ly, 0, steelColor);
+                    addBox(t, t, D, cx + tW/2, ly, 0, steelColor);
+                    if (step >= 6 || step === 1) {
+                        if (ly < H) addBox(tW - 0.02, 0.02, D - 0.02, cx, ly + 0.025, 0, woodColor);
+                    }
+                });
+            });
+
+            // Central Longarinas (Step >= 5 or 1)
+            if (step >= 5 || step === 1) {
+                const span = W - 2*tW;
+                addBox(span, t, t, 0, 0.91, D/2, steelColor);
+                addBox(span, t, t, 0, 0.91, -D/2, steelColor);
+                addBox(span, t, t, 0, H, -D/2, steelColor);
+            }
+
+            // Tabletop & Pegboard (Step >= 6 or 1)
+            if (step >= 6 || step === 1) {
+                const span = W - 2*tW;
+                addBox(span, 0.025, D, 0, 0.935, 0, woodColor);
+                addBox(span - 0.06, 0.65, 0.02, 0, 1.35, -D/2 + 0.02, 0xe2e8f0);
+            }
+        }
+
+        function animateThree() {
+            requestAnimationFrame(animateThree);
+            if (!isDragging3D && benchGroup) {
+                benchGroup.rotation.y += 0.002;
+            }
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        function setSimStep(n) {
+            currentStep = n;
+            document.querySelectorAll('.step-badge').forEach(b => {
+                b.classList.remove('active', 'bg-slate-800', 'text-slate-300');
+                if (parseInt(b.dataset.step) === n) b.classList.add('active');
+                else b.classList.add('bg-slate-800', 'text-slate-300');
+            });
+
+            const info = stepData[n - 1];
+            document.getElementById('hud-step-label').textContent = `Passo ${n} de 7`;
+            document.getElementById('hud-step-title').textContent = info.title.replace(/^\d+\.\s*/, '');
+            document.getElementById('step-panel-title').textContent = info.title;
+            document.getElementById('step-panel-desc').textContent = info.desc;
+            document.getElementById('step-panel-metrics').innerHTML = info.metrics.map(m => {
+                const [k, v] = m.split(':');
+                return `<div class="flex justify-between"><span class="text-slate-400">${k}:</span><span class="font-bold text-emerald-400">${v || ''}</span></div>`;
+            }).join('');
+
+            build3DModel(n);
+        }
+
+        function nextStep() { if (currentStep < 7) setSimStep(currentStep + 1); }
+        function prevStep() { if (currentStep > 1) setSimStep(currentStep - 1); }
+
+        function playAutoSimulation() {
+            clearInterval(autoPlayTimer);
+            setSimStep(1);
+            autoPlayTimer = setInterval(() => {
+                if (currentStep >= 7) {
+                    clearInterval(autoPlayTimer);
+                    showToast("Simulação de 7 passos concluída!");
+                } else {
+                    nextStep();
+                }
+            }, 2200);
+        }
+
+        // --- EXPORTS (PDF, CSV, JSON, VIDEO) ---
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(18);
+            doc.setTextColor(16, 185, 129);
+            doc.text("EdTECH ANGOLA - Plano de Fabricacao", 14, 20);
+            doc.setFontSize(11);
+            doc.setTextColor(60, 60, 60);
+            doc.text(`Projeto: ${project.name}`, 14, 30);
+            doc.text(`Dimensoes: ${project.width} x ${project.height} x ${project.depth} cm`, 14, 37);
+            doc.text(`Perfil: ${project.profile} mm | Barra: ${project.barLen/100} m`, 14, 44);
+
+            doc.setFontSize(13);
+            doc.text("Lista de Cortes:", 14, 58);
+            let y = 66;
+            project.cuts.forEach(c => {
+                doc.setFontSize(10);
+                doc.text(`- ${c.qty}x ${c.part}: ${c.len} cm (${c.role})`, 16, y);
+                y += 8;
+            });
+
+            doc.save("EdTECH_ANGOLA_Plano_Fabricacao.pdf");
+            showToast("PDF do Plano de Fabricação descarregado!");
+        }
+
+        function exportCSV() {
+            let csv = "Peca,Quantidade,Medida_cm,Funcao\n";
+            project.cuts.forEach(c => { csv += `"${c.part}",${c.qty},${c.len},"${c.role}"\n`; });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = "EdTECH_ANGOLA_Cortes.csv"; a.click();
+            showToast("Ficheiro CSV exportado!");
+        }
+
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = "EdTECH_ANGOLA_Projeto.json"; a.click();
+            showToast("Projeto exportado em JSON!");
+        }
+
+        function recordVideo() {
+            switchTab('simulator');
+            const canvas = renderer.domElement;
+            if (!canvas.captureStream) {
+                showToast("O seu navegador não suporta gravação de vídeo direta.", true);
+                return;
+            }
+            const btn = document.getElementById('btn-record');
+            btn.classList.add('animate-pulse', 'bg-red-600');
+            showToast("A gravar simulação (5 segundos)...");
+
+            const stream = canvas.captureStream(30);
+            const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+            const chunks = [];
+            recorder.ondataavailable = e => chunks.push(e.data);
+            recorder.onstop = () => {
+                const blob = new Blob(chunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = "EdTECH_ANGOLA_Simulacao.webm"; a.click();
+                btn.classList.remove('animate-pulse', 'bg-red-600');
+                showToast("Vídeo WebM descarregado com sucesso!");
+            };
+            recorder.start();
+            setTimeout(() => recorder.stop(), 5000);
+        }
+
+        // --- INITIALIZATION ---
+        window.addEventListener('load', () => {
+            initSketchCanvas();
+            initThree();
+            renderCutList();
+        });
+        window.addEventListener('resize', () => {
+            initSketchCanvas();
+            resizeThree();
+        });
+    </script>
+</body>
+</html>
